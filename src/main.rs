@@ -1,13 +1,13 @@
 use clap::Parser;
+use std::fs;
 use std::path::PathBuf;
 use std::process;
-use std::fs;
 
 use nocuckoo::cli::{Args, ConfigBuilder};
-use nocuckoo::detector::{LicenseDetector, CopyrightDetector};
+use nocuckoo::detector::{CopyrightDetector, LicenseDetector};
 use nocuckoo::fs::DefaultFileSystemInterface;
 use nocuckoo::report::ReportGeneratorFactory;
-use nocuckoo::scanner::{Scanner, ScannerCore, DetectorRegistry};
+use nocuckoo::scanner::{DetectorRegistry, Scanner, ScannerCore};
 
 fn main() {
     let args = Args::parse();
@@ -23,18 +23,21 @@ fn main() {
 
     // Create and register detectors
     let mut registry = DetectorRegistry::new();
-    registry.register(Box::new(LicenseDetector::new()));
+    // TODO: pass license directory via command line argument
+    registry.register(Box::new(LicenseDetector::with_directory("assets")));
     registry.register(Box::new(CopyrightDetector::new()));
 
     // Create the filesystem interface
     let fs_interface = Box::new(DefaultFileSystemInterface::new());
 
     // Create the scanner with all registered detectors
-    let detectors = registry.get_detectors()
+    let detectors = registry
+        .get_detectors()
         .into_iter()
-        .map(|d| -> Box<dyn nocuckoo::detector::Detector> { 
+        .map(|d| -> Box<dyn nocuckoo::detector::Detector> {
             if d.name() == "License Detector" {
-                Box::new(LicenseDetector::new())
+                // TODO: pass license directory via command line argument
+                Box::new(LicenseDetector::with_directory("assets"))
             } else {
                 Box::new(CopyrightDetector::new())
             }
@@ -76,5 +79,8 @@ fn main() {
     println!("Scan completed successfully!");
     println!("Files scanned: {}", results.total_files_scanned);
     println!("Licenses found: {}", results.total_licenses_found);
-    println!("Scan duration: {:.2} seconds", results.scan_duration_seconds);
+    println!(
+        "Scan duration: {:.2} seconds",
+        results.scan_duration_seconds
+    );
 }

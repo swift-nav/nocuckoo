@@ -98,3 +98,7 @@ Generates a formatted HTML report with:
 ## License
 
 TBD
+
+## Attribution
+
+This software is using the license database from [SPDX](https://github.com/spdx/license-list-data).
