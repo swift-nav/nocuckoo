@@ -1,0 +1,61 @@
+use std::error::Error;
+use std::path::PathBuf;
+use clap::Parser;
+
+use crate::models::{ScannerConfig, OutputFormat};
+
+/// CLI argument parser for Nocuckoo
+#[derive(Parser, Debug)]
+#[command(author, version, about = "A command-line tool for scanning source code files to detect and extract license information")]
+pub struct Args {
+    /// Path to the file or directory to scan
+    #[arg(required = true)]
+    pub path: PathBuf,
+
+    /// File extensions to scan (comma-separated)
+    #[arg(short, long, default_value = "rs,go,py,js,ts,java,cpp,cc,h,hpp")]
+    pub extensions: Option<String>,
+
+    /// Output file path (optional, default: stdout)
+    #[arg(short, long)]
+    pub output_file: Option<PathBuf>,
+    
+    /// Number of threads to use for scanning (default: number of CPU cores)
+    #[arg(short, long)]
+    pub threads: Option<usize>,
+}
+
+/// Configuration builder that converts CLI args into scanner configuration
+pub struct ConfigBuilder;
+
+impl ConfigBuilder {
+    /// Builds a ScannerConfig from CLI arguments
+    pub fn build_from_args(args: Args) -> Result<ScannerConfig, Box<dyn Error>> {
+        // Process extensions if provided
+        let extensions = args.extensions.map(|ext_string| {
+            ext_string
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .collect::<Vec<String>>()
+        });
+        
+        // Determine output format from file extension or default to stdout
+        let output_format = if let Some(path) = &args.output_file {
+            match path.extension().and_then(|ext| ext.to_str()) {
+                Some("json") => OutputFormat::Json,
+                Some("html") | Some("htm") => OutputFormat::Html,
+                _ => return Err("Output file must have .json or .html extension".into()),
+            }
+        } else {
+            OutputFormat::Stdout
+        };
+        
+        Ok(ScannerConfig {
+            path: args.path,
+            extensions,
+            output_file: args.output_file,
+            output_format,
+            thread_count: args.threads,
+        })
+    }
+}
