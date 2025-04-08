@@ -31,16 +31,6 @@ pub struct License {
     pub fingerprint: HashSet<String>,
 }
 
-/// Contains information about a matched license in a file
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct LicenseMatch {
-    pub license: License,
-    pub confidence: f32,
-    pub start_line: usize,
-    pub end_line: usize,
-    pub matched_text: String,
-}
-
 /// Context provided to detectors during detection
 #[derive(Debug, Clone)]
 pub struct DetectionContext {
@@ -58,7 +48,7 @@ pub struct DetectionResult {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ScanResult {
     pub file_path: String,
-    pub license_matches: Vec<LicenseMatch>,
+    pub detections: Vec<DetectionResult>,
     pub file_type: String,
     pub error_message: Option<String>,
 }

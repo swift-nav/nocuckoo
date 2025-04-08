@@ -1,3 +1,10 @@
+//! Command-line interface module
+//!
+//! This module provides the command-line argument parsing and configuration
+//! building functionality for the Nocuckoo license scanner tool. It uses the
+//! `clap` crate for defining and parsing command-line arguments into a structured
+//! format that can be used to configure the scanner.
+
 use clap::Parser;
 use std::error::Error;
 use std::path::PathBuf;

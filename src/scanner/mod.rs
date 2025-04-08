@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use crate::detector::Detector;
 use crate::fs::FileSystemInterface;
-use crate::models::{DetectionContext, ScanResult, ScanResults, ScannerConfig};
+use crate::models::{DetectionContext, DetectionResult, ScanResult, ScanResults, ScannerConfig};
 
 /// The Scanner trait defines the interface for the scanning orchestrator
 pub trait Scanner {
@@ -38,7 +38,7 @@ impl ScannerCore {
             .get_file_extension(file_path)
             .unwrap_or_else(|| "unknown".to_string());
 
-        let _content = self.fs_interface.read_file(file_path)?;
+        let _content = self.fs_interface.read_file_header(file_path)?;
 
         let _context = DetectionContext {
             file_path: file_path.to_path_buf(),
@@ -46,7 +46,7 @@ impl ScannerCore {
 
         let scan_result = ScanResult {
             file_path: file_path.to_string_lossy().to_string(),
-            license_matches: vec![],
+            detections: vec![],
             file_type,
             error_message: None,
         };
@@ -66,14 +66,92 @@ impl Scanner for ScannerCore {
         let results: Arc<Mutex<Vec<ScanResult>>> = Arc::new(Mutex::new(Vec::new()));
         let errors: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
 
-        // To be implemented: process files in parallel using a thread pool
+        // Determine the number of threads to use
+        let num_threads = config.thread_count.unwrap_or_else(|| {
+            std::thread::available_parallelism()
+                .map(|p| p.get())
+                .unwrap_or(4)
+        });
+
+        // Create a thread pool
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(num_threads)
+            .build()
+            .map_err(|e| Box::new(e) as Box<dyn Error>)?;
+
+        // Process files in parallel using the thread pool
+        pool.install(|| {
+            use rayon::prelude::*;
+
+            files.par_iter().for_each(|file_path| {
+                match self.process_file(file_path) {
+                    Ok(mut result) => {
+                        // Process the file with all detectors
+                        for detector in &self.detectors {
+                            match self.fs_interface.read_file_header(file_path) {
+                                Ok(content) => {
+                                    let context = DetectionContext {
+                                        file_path: file_path.to_path_buf(),
+                                    };
+
+                                    // Try to detect licenses with this detector
+                                    match detector.detect(&content, &context) {
+                                        Ok(Some(detection_result)) => {
+                                            result.detections.push(detection_result);
+                                        }
+                                        Ok(None) => (), // No detection, continue
+                                        Err(e) => {
+                                            let mut errors_guard = errors.lock().unwrap();
+                                            errors_guard.push(format!(
+                                                "Error detecting license in {}: {}",
+                                                file_path.display(),
+                                                e
+                                            ));
+                                        }
+                                    }
+                                }
+                                Err(e) => {
+                                    let mut errors_guard = errors.lock().unwrap();
+                                    errors_guard.push(format!(
+                                        "Error reading file {}: {}",
+                                        file_path.display(),
+                                        e
+                                    ));
+                                }
+                            }
+                        }
+
+                        // Add the result to the collected results
+                        let mut results_guard = results.lock().unwrap();
+                        results_guard.push(result);
+                    }
+                    Err(e) => {
+                        let mut errors_guard = errors.lock().unwrap();
+                        errors_guard.push(format!(
+                            "Error processing file {}: {}",
+                            file_path.display(),
+                            e
+                        ));
+                    }
+                }
+            });
+        });
+
+        // Collect all results
+        let all_results = results.lock().unwrap().clone();
+
+        // Count total licenses found
+        let total_licenses_found = all_results
+            .iter()
+            .map(|result| result.detections.len())
+            .sum();
 
         let scan_duration = start_time.elapsed().as_secs_f64();
 
         Ok(ScanResults {
-            results: vec![],
+            results: all_results,
             total_files_scanned: files.len(),
-            total_licenses_found: 0,
+            total_licenses_found,
             scan_duration_seconds: scan_duration,
         })
     }

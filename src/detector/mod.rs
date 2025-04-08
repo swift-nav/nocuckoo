@@ -1,3 +1,11 @@
+//! Detector Module
+//!
+//! This module provides functionality for detecting licenses, copyright notices, and
+//! other relevant information source code files.
+//!
+//! Each detector implements the `Detector` trait which provides a common interface
+//! for all detection mechanisms.
+
 mod copyright_detector;
 mod license_detector;
 

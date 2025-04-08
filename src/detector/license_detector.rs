@@ -166,7 +166,7 @@ impl Detector for LicenseDetector {
         // Look for a license match in the content
         if let Some(license) = self.find_match(content) {
             return Ok(Some(DetectionResult {
-                detection: format!("License: {} ({})", license.name, license.id),
+                detection: license.id.clone(),
                 path: context.file_path.clone(),
             }));
         }
@@ -221,7 +221,7 @@ mod tests {
     fn test_license_database_with_custom_directory() {
         // This test just makes sure the with_directory method doesn't panic
         // when given an existing directory (which may not contain licenses)
-        let db = LicenseDatabase::with_directory("assets");
+        let db = LicenseDatabase::with_directory(".");
 
         // This should not panic even if no licenses are found
         let _licenses = db.get_all_licenses();
@@ -244,23 +244,21 @@ mod tests {
 
     #[test]
     fn test_license_detection() {
-        let detector = LicenseDetector::with_directory("assets");
+        let mut detector = LicenseDetector::new();
         let context = DetectionContext {
             file_path: PathBuf::from("test_file.txt"),
         };
-
-        // This is a simplified test that depends on the actual licenses loaded
-        // In a real test, you might want to use a mock database with known content
-
-        // Test with content that might contain license text
-        // This test will need to be adjusted based on your actual license data
-        if let Some(license) = detector.license_db.get_all_licenses().first() {
-            // Use the first 50 chars of a real license to test detection
-            if license.text.len() > 50 {
-                let license_snippet = &license.text;
-                let result = detector.detect(license_snippet, &context).unwrap();
-                assert!(result.is_some(), "Failed to detect known license text");
+        detector.license_db.licenses = vec![
+            License {
+                id: "MIT".to_string(),
+                name: "MIT License".to_string(),
+                text: "This is a mock MIT license for testing purposes only. It is supposed to contain some text.".to_string(),
+                fingerprint: LicenseDatabase::generate_fingerprint("This is a mock MIT license for testing purposes only. It is supposed to contain some text."),
             }
-        }
+        ];
+
+        let license_snippet = "This is a mock MIT license for testing purposes only. It is supposed to contain some text. And some additional text.";
+        let result = detector.detect(license_snippet, &context).unwrap();
+        assert!(result.is_some(), "Failed to detect known license text");
     }
 }
