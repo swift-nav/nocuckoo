@@ -1,6 +1,5 @@
 use clap::Parser;
 use std::fs;
-use std::path::PathBuf;
 use std::process;
 
 use nocuckoo::cli::{Args, ConfigBuilder};

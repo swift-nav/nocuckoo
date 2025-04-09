@@ -10,7 +10,6 @@ use std::path::Path;
 /// The LicenseDatabase provides access to license patterns and information
 pub struct LicenseDatabase {
     licenses: Vec<License>,
-    license_dir: std::path::PathBuf,
 }
 
 impl LicenseDatabase {
@@ -31,10 +30,7 @@ impl LicenseDatabase {
             Vec::new()
         });
 
-        Self {
-            licenses,
-            license_dir,
-        }
+        Self { licenses }
     }
 
     /// Load licenses from JSON files in the specified directory

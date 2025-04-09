@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use crate::detector::Detector;
 use crate::fs::FileSystemInterface;
-use crate::models::{DetectionContext, DetectionResult, ScanResult, ScanResults, ScannerConfig};
+use crate::models::{DetectionContext, ScanResult, ScanResults, ScannerConfig};
 
 /// The Scanner trait defines the interface for the scanning orchestrator
 pub trait Scanner {
@@ -31,27 +31,53 @@ impl ScannerCore {
     }
 
     /// Process a single file with all registered detectors
-    fn process_file(&self, file_path: &Path) -> Result<ScanResult, Box<dyn Error>> {
-        // To be implemented
+    fn process_file(&self, file_path: &Path) -> ScanResult {
         let file_type = self
             .fs_interface
             .get_file_extension(file_path)
             .unwrap_or_else(|| "unknown".to_string());
 
-        let _content = self.fs_interface.read_file_header(file_path)?;
+        // Read file content
+        match self.fs_interface.read_file_header(file_path) {
+            Ok(content) => {
+                // Initialize the scan result with file info
+                let mut scan_result = ScanResult {
+                    file_path: file_path.to_string_lossy().to_string(),
+                    detections: vec![],
+                    file_type,
+                    error_message: None,
+                };
+                // Check if the file is empty
+                if !content.is_empty() {
+                    let context = DetectionContext {
+                        file_path: file_path.to_path_buf(),
+                    };
 
-        let _context = DetectionContext {
-            file_path: file_path.to_path_buf(),
-        };
-
-        let scan_result = ScanResult {
-            file_path: file_path.to_string_lossy().to_string(),
-            detections: vec![],
-            file_type,
-            error_message: None,
-        };
-
-        Ok(scan_result)
+                    // Process the file with all detectors
+                    for detector in &self.detectors {
+                        // Try to detect licenses with this detector
+                        match detector.detect(&content, &context) {
+                            Ok(Some(detection_result)) => {
+                                scan_result.detections.push(detection_result);
+                            }
+                            Ok(None) => (), // No detection, continue
+                            Err(e) => {
+                                scan_result.error_message = Some(format!("Detector error: {}", e));
+                            }
+                        }
+                    }
+                }
+                return scan_result;
+            }
+            Err(e) => {
+                return ScanResult {
+                    file_path: file_path.to_string_lossy().to_string(),
+                    detections: vec![],
+                    file_type,
+                    error_message: Some(format!("Error reading file: {}", e)),
+                };
+            }
+        }
     }
 }
 
@@ -59,19 +85,16 @@ impl Scanner for ScannerCore {
     fn scan(&self, config: &ScannerConfig) -> Result<ScanResults, Box<dyn Error>> {
         let start_time = Instant::now();
 
-        let files = self
+        let files: Vec<std::path::PathBuf> = self
             .fs_interface
             .get_files_to_scan(&config.path, &config.extensions)?;
 
         let results: Arc<Mutex<Vec<ScanResult>>> = Arc::new(Mutex::new(Vec::new()));
-        let errors: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
 
         // Determine the number of threads to use
-        let num_threads = config.thread_count.unwrap_or_else(|| {
-            std::thread::available_parallelism()
-                .map(|p| p.get())
-                .unwrap_or(4)
-        });
+        let num_threads = std::thread::available_parallelism()
+            .map(|p| p.get())
+            .unwrap_or(8);
 
         // Create a thread pool
         let pool = rayon::ThreadPoolBuilder::new()
@@ -84,56 +107,9 @@ impl Scanner for ScannerCore {
             use rayon::prelude::*;
 
             files.par_iter().for_each(|file_path| {
-                match self.process_file(file_path) {
-                    Ok(mut result) => {
-                        // Process the file with all detectors
-                        for detector in &self.detectors {
-                            match self.fs_interface.read_file_header(file_path) {
-                                Ok(content) => {
-                                    let context = DetectionContext {
-                                        file_path: file_path.to_path_buf(),
-                                    };
-
-                                    // Try to detect licenses with this detector
-                                    match detector.detect(&content, &context) {
-                                        Ok(Some(detection_result)) => {
-                                            result.detections.push(detection_result);
-                                        }
-                                        Ok(None) => (), // No detection, continue
-                                        Err(e) => {
-                                            let mut errors_guard = errors.lock().unwrap();
-                                            errors_guard.push(format!(
-                                                "Error detecting license in {}: {}",
-                                                file_path.display(),
-                                                e
-                                            ));
-                                        }
-                                    }
-                                }
-                                Err(e) => {
-                                    let mut errors_guard = errors.lock().unwrap();
-                                    errors_guard.push(format!(
-                                        "Error reading file {}: {}",
-                                        file_path.display(),
-                                        e
-                                    ));
-                                }
-                            }
-                        }
-
-                        // Add the result to the collected results
-                        let mut results_guard = results.lock().unwrap();
-                        results_guard.push(result);
-                    }
-                    Err(e) => {
-                        let mut errors_guard = errors.lock().unwrap();
-                        errors_guard.push(format!(
-                            "Error processing file {}: {}",
-                            file_path.display(),
-                            e
-                        ));
-                    }
-                }
+                // Add the result to the collected results
+                let mut results_guard = results.lock().unwrap();
+                results_guard.push(self.process_file(file_path));
             });
         });
 

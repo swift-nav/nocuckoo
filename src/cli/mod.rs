@@ -34,10 +34,6 @@ pub struct Args {
     /// Output file path (optional, default: stdout)
     #[arg(short, long)]
     pub output_file: Option<PathBuf>,
-
-    /// Number of threads to use for scanning (default: number of CPU cores)
-    #[arg(short, long)]
-    pub threads: Option<usize>,
 }
 
 /// Configuration builder that converts CLI args into scanner configuration
@@ -71,7 +67,6 @@ impl ConfigBuilder {
             extensions,
             output_file: args.output_file,
             output_format,
-            thread_count: args.threads,
         })
     }
 }

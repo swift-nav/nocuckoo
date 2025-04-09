@@ -2,26 +2,6 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::PathBuf;
 
-/// Represents a software license type
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub enum LicenseType {
-    MIT,
-    Apache2,
-    GPL2,
-    GPL3,
-    BSD2Clause,
-    BSD3Clause,
-    MPL2,
-    LGPL,
-    ISC,
-    CC0,
-    Unlicense,
-    PSFL2,
-    Proprietary,
-    Unknown,
-    // Add other license types as needed
-}
-
 /// Represents information about a detected license
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct License {
@@ -78,5 +58,4 @@ pub struct ScannerConfig {
     pub extensions: Option<Vec<String>>,
     pub output_file: Option<PathBuf>,
     pub output_format: OutputFormat,
-    pub thread_count: Option<usize>,
 }
