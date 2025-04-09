@@ -1,6 +1,8 @@
 use clap::Parser;
 use std::fs;
+use std::io::Write;
 use std::process;
+use tabwriter::TabWriter;
 
 use nocuckoo::cli::{Args, ConfigBuilder};
 use nocuckoo::detector::{CopyrightDetector, LicenseDetector};
@@ -22,28 +24,13 @@ fn main() {
 
     // Create and register detectors
     let mut registry = DetectorRegistry::new();
-    // TODO: pass license directory via command line argument
-    registry.register(Box::new(LicenseDetector::with_directory("assets")));
+    registry.register(Box::new(LicenseDetector::with_directory(&config.licenses)));
     registry.register(Box::new(CopyrightDetector::new()));
 
     // Create the filesystem interface
     let fs_interface = Box::new(DefaultFileSystemInterface::new());
 
-    // Create the scanner with all registered detectors
-    let detectors = registry
-        .get_detectors()
-        .into_iter()
-        .map(|d| -> Box<dyn nocuckoo::detector::Detector> {
-            if d.name() == "License Detector" {
-                // TODO: pass license directory via command line argument
-                Box::new(LicenseDetector::with_directory("assets"))
-            } else {
-                Box::new(CopyrightDetector::new())
-            }
-        })
-        .collect();
-
-    let scanner = ScannerCore::new(detectors, fs_interface);
+    let scanner = ScannerCore::new(registry.detectors, fs_interface);
 
     // Run the scan
     let results = match scanner.scan(&config) {
@@ -72,7 +59,12 @@ fn main() {
                 process::exit(1);
             }
         }
-        None => println!("{}", report),
+        None => {
+            let mut tw = TabWriter::new(vec![]);
+            tw.write_all(report.as_bytes()).unwrap();
+            let output = String::from_utf8(tw.into_inner().unwrap()).unwrap();
+            println!("{}", output);
+        }
     }
 
     println!("Scan completed successfully!");

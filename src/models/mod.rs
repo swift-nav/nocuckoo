@@ -20,8 +20,8 @@ pub struct DetectionContext {
 /// Result of a detection operation
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DetectionResult {
-    pub detection: String,
-    pub path: PathBuf,
+    pub message: String,
+    pub detector: String,
 }
 
 /// Result of scanning a single file

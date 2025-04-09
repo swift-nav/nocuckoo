@@ -10,12 +10,15 @@
 //! - Reading files from disk
 //! - Recursive directory traversal with filtering options
 //! - File extension handling
+//! - Respecting .gitignore rules
 
+use ignore::WalkBuilder;
 use std::error::Error;
 use std::fs;
 use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use walkdir::WalkDir;
+
+use crate::NUM_FILE_HEADER_LINES;
 
 /// Interface for file system operations
 pub trait FileSystemInterface: Send + Sync {
@@ -54,7 +57,7 @@ impl DefaultFileSystemInterface {
 
 impl FileSystemInterface for DefaultFileSystemInterface {
     fn read_file_header(&self, path: &Path) -> Result<String, Box<dyn Error>> {
-        match Self::read_n_lines(path, 20) {
+        match Self::read_n_lines(path, NUM_FILE_HEADER_LINES) {
             Ok(content) => Ok(content),
             Err(e) => Err(Box::new(e)),
         }
@@ -72,24 +75,38 @@ impl FileSystemInterface for DefaultFileSystemInterface {
             return Ok(files);
         }
 
-        for entry in WalkDir::new(path)
+        // Use WalkBuilder from the ignore crate which respects .gitignore files
+        let walker = WalkBuilder::new(path)
+            .hidden(false) // Process hidden files/directories
+            .git_global(true) // Use global gitignore file
+            .git_ignore(true) // Use .gitignore files
+            .git_exclude(true) // Use .git/info/exclude file
             .follow_links(true)
-            .into_iter()
-            .filter_map(Result::ok)
-            .filter(|e| e.file_type().is_file())
-        {
-            let file_path = entry.path();
+            .build();
 
-            // If extensions are provided, filter by them
-            if let Some(exts) = extensions {
-                if let Some(ext) = self.get_file_extension(file_path) {
-                    if exts.iter().any(|e| e == &ext) {
-                        files.push(file_path.to_path_buf());
+        for result in walker {
+            match result {
+                Ok(entry) => {
+                    if entry.file_type().map_or(false, |ft| ft.is_file()) {
+                        let file_path = entry.path();
+
+                        // If extensions are provided, filter by them
+                        if let Some(exts) = extensions {
+                            if let Some(ext) = self.get_file_extension(file_path) {
+                                if exts.iter().any(|e| e == &ext) {
+                                    files.push(file_path.to_path_buf());
+                                }
+                            }
+                        } else {
+                            // If no extensions provided, include all files
+                            files.push(file_path.to_path_buf());
+                        }
                     }
                 }
-            } else {
-                // If no extensions provided, include all files
-                files.push(file_path.to_path_buf());
+                Err(err) => {
+                    // Log the error but continue processing
+                    eprintln!("Error walking directory: {}", err);
+                }
             }
         }
 

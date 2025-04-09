@@ -12,7 +12,10 @@ impl PatternDatabase {
     pub fn new() -> Self {
         Self {
             // Default initialization - will match most copyright notices with the year and holder in groups
-            patterns: vec![r"(?:Copyright|\(c\)|©).*?(\d{4})(?:\s)*(.+?)(?:\n|$)".to_string()],
+            patterns: vec![
+                r"(?:Copyright|\(c\)|©).*?(\b\d{4}\b(?:.*\b\d{4}\b)?)(?:\s)*(.+?)(?:\n|$)"
+                    .to_string(),
+            ],
         }
     }
 }
@@ -46,15 +49,15 @@ impl Detector for CopyrightDetector {
                     let holder = captures.get(2).map_or("", |m| m.as_str());
 
                     return Ok(Some(DetectionResult {
-                        detection: format!("{} by {}", year, holder),
-                        path: context.file_path.clone(),
+                        message: format!("{} by {}", year, holder),
+                        detector: self.name(),
                     }));
                 } else {
                     // Simple match without capture groups
                     let matched_text = captures.get(0).map_or("", |m| m.as_str());
                     return Ok(Some(DetectionResult {
-                        detection: matched_text.to_string(),
-                        path: context.file_path.clone(),
+                        message: matched_text.to_string(),
+                        detector: self.name(),
                     }));
                 }
             }
@@ -65,7 +68,7 @@ impl Detector for CopyrightDetector {
     }
 
     fn name(&self) -> String {
-        "Copyright Detector".to_string()
+        "Copyright".to_string()
     }
 
     fn description(&self) -> String {
@@ -89,8 +92,7 @@ mod tests {
         let result = detector.detect(content, &context).unwrap();
         assert!(result.is_some());
         let detection = result.unwrap();
-        assert_eq!(detection.detection, "2023 by John Doe");
-        assert_eq!(detection.path, PathBuf::from("test_file.txt"));
+        assert_eq!(detection.message, "2023 by John Doe");
     }
 
     #[test]
@@ -104,7 +106,7 @@ mod tests {
         let result = detector.detect(content, &context).unwrap();
         assert!(result.is_some());
         let detection = result.unwrap();
-        assert_eq!(detection.detection, "2022 by Acme Corporation");
+        assert_eq!(detection.message, "2022 by Acme Corporation");
     }
 
     #[test]
@@ -118,7 +120,7 @@ mod tests {
         let result = detector.detect(content, &context).unwrap();
         assert!(result.is_some());
         let detection = result.unwrap();
-        assert_eq!(detection.detection, "2021 by Example Inc.");
+        assert_eq!(detection.message, "2021 by Example Inc.");
     }
 
     #[test]
@@ -144,6 +146,6 @@ mod tests {
         let result = detector.detect(content, &context).unwrap();
         assert!(result.is_some());
         let detection = result.unwrap();
-        assert_eq!(detection.detection, "2020 by Multi Line Corp");
+        assert_eq!(detection.message, "2020 by Multi Line Corp");
     }
 }

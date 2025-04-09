@@ -1,3 +1,5 @@
+use crate::NUM_FILE_HEADER_LINES;
+use crate::constants::LICENSE_JACCARD_THRESHODLD;
 use crate::detector::Detector;
 use crate::models::{DetectionContext, DetectionResult, License};
 use serde_json::Value;
@@ -57,6 +59,11 @@ impl LicenseDatabase {
         Ok(licenses)
     }
 
+    /// Truncate a string to a specified number of lines
+    fn truncate_lines(text: &str, n: usize) -> String {
+        text.lines().take(n).collect::<Vec<&str>>().join("\n")
+    }
+
     /// Parse a single JSON license file into a License struct
     fn parse_license_file(file_path: &Path) -> Result<License, Box<dyn Error>> {
         let mut file = File::open(file_path)?;
@@ -85,7 +92,10 @@ impl LicenseDatabase {
             id: license_id.to_string(),
             name: name.to_string(),
             text: license_text.to_string(),
-            fingerprint: Self::generate_fingerprint(license_text),
+            fingerprint: Self::generate_fingerprint(&Self::truncate_lines(
+                license_text,
+                NUM_FILE_HEADER_LINES,
+            )),
         })
     }
 
@@ -145,7 +155,7 @@ impl LicenseDetector {
             // Compare fingerprints
             let similarity = Self::compare_fingerprints(&license.fingerprint, &text_fingerprint);
             // fast exit if we find a strong match
-            if similarity > 0.8 {
+            if similarity > LICENSE_JACCARD_THRESHODLD {
                 return Some(license.clone());
             }
         }
@@ -162,8 +172,8 @@ impl Detector for LicenseDetector {
         // Look for a license match in the content
         if let Some(license) = self.find_match(content) {
             return Ok(Some(DetectionResult {
-                detection: license.id.clone(),
-                path: context.file_path.clone(),
+                message: license.id.clone(),
+                detector: self.name(),
             }));
         }
 
@@ -172,7 +182,7 @@ impl Detector for LicenseDetector {
     }
 
     fn name(&self) -> String {
-        "License Detector".to_string()
+        "License".to_string()
     }
 
     fn description(&self) -> String {

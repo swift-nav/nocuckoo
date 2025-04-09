@@ -95,6 +95,7 @@ impl Scanner for ScannerCore {
         let num_threads = std::thread::available_parallelism()
             .map(|p| p.get())
             .unwrap_or(8);
+        println!("Using {} threads for scanning", num_threads);
 
         // Create a thread pool
         let pool = rayon::ThreadPoolBuilder::new()
@@ -135,7 +136,7 @@ impl Scanner for ScannerCore {
 
 /// Detector registry for managing detector implementations
 pub struct DetectorRegistry {
-    detectors: Vec<Box<dyn Detector>>,
+    pub detectors: Vec<Box<dyn Detector>>,
 }
 
 impl DetectorRegistry {
@@ -147,9 +148,5 @@ impl DetectorRegistry {
 
     pub fn register(&mut self, detector: Box<dyn Detector>) {
         self.detectors.push(detector);
-    }
-
-    pub fn get_detectors(&self) -> Vec<&dyn Detector> {
-        self.detectors.iter().map(AsRef::as_ref).collect()
     }
 }
