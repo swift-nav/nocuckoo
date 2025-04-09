@@ -22,14 +22,18 @@ impl ReportGenerator for StdoutReportGenerator {
             .count();
         let mut output = format!(
             "Scan Results\n------------\n\
+            Path:\t{}\n\
+            Timestamp:\t{}\n\
             Files scanned:\t{}\n\
             Detections:\t{} ({} whitelisted)\n\
             Scan duration:\t{:.2} seconds\n\
             Non-compliant files:\t{}\n\
             ------------\n\
             Files:\n",
+            results.path,
+            results.timestamp.to_rfc2822(),
             results.total_files_scanned,
-            results.total_licenses_found,
+            results.total_detections,
             num_whitelisted_detections,
             results.scan_duration_seconds,
             results.noncompliant_files,

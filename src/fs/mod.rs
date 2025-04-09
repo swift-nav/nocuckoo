@@ -12,7 +12,7 @@
 //! - File extension handling
 //! - Respecting .gitignore rules
 
-use ignore::WalkBuilder;
+use ignore::{WalkBuilder, types};
 use std::error::Error;
 use std::fs;
 use std::io::{self, BufRead, BufReader};
@@ -30,6 +30,7 @@ pub trait FileSystemInterface: Send + Sync {
         &self,
         path: &Path,
         extensions: &Option<Vec<String>>,
+        ignores: Vec<String>,
     ) -> Result<Vec<PathBuf>, Box<dyn Error>>;
 
     /// Gets the file extension for a path
@@ -82,6 +83,7 @@ impl FileSystemInterface for DefaultFileSystemInterface {
         &self,
         path: &Path,
         extensions: &Option<Vec<String>>,
+        ignores: Vec<String>,
     ) -> Result<Vec<PathBuf>, Box<dyn Error>> {
         let mut files = Vec::new();
 
@@ -90,32 +92,47 @@ impl FileSystemInterface for DefaultFileSystemInterface {
             return Ok(files);
         }
 
-        // Use WalkBuilder from the ignore crate which respects .gitignore files
-        let walker = WalkBuilder::new(path)
+        // Create a WalkBuilder with the base configuration
+        let mut walker_builder = WalkBuilder::new(path);
+        walker_builder
             .hidden(false) // Process hidden files/directories
             .git_global(true) // Use global gitignore file
             .git_ignore(true) // Use .gitignore files
             .git_exclude(true) // Use .git/info/exclude file
-            .follow_links(true)
-            .build();
+            .follow_links(true);
+
+        // Apply extension filtering if provided
+        if let Some(exts) = extensions {
+            // Create a types::Types filter for extensions
+            let mut type_builder = types::TypesBuilder::new();
+
+            // Define a custom type that matches the specified extensions
+            type_builder.add_defaults();
+
+            // Register extensions with a custom type name
+            let type_name = "custom";
+            for ext in exts {
+                type_builder.add(type_name, &format!("*.{}", ext))?;
+            }
+
+            let matcher = type_builder.select(type_name).build()?;
+
+            // Apply the type matcher to the walker
+            walker_builder.types(matcher);
+        }
+
+        walker_builder.filter_entry(move |entry| {
+            let path_str = entry.path().to_string_lossy();
+            !ignores.iter().any(|pattern| path_str.contains(pattern))
+        });
+
+        let walker = walker_builder.build();
 
         for result in walker {
             match result {
                 Ok(entry) => {
                     if entry.file_type().map_or(false, |ft| ft.is_file()) {
-                        let file_path = entry.path();
-
-                        // If extensions are provided, filter by them
-                        if let Some(exts) = extensions {
-                            if let Some(ext) = self.get_file_extension(file_path) {
-                                if exts.iter().any(|e| e == &ext) {
-                                    files.push(file_path.to_path_buf());
-                                }
-                            }
-                        } else {
-                            // If no extensions provided, include all files
-                            files.push(file_path.to_path_buf());
-                        }
+                        files.push(entry.path().to_path_buf());
                     }
                 }
                 Err(err) => {

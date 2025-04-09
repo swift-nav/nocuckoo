@@ -37,11 +37,13 @@ pub struct ScanResult {
 /// Collection of scan results for multiple files
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ScanResults {
-    pub results: Vec<ScanResult>,
+    pub path: String,
+    pub timestamp: chrono::DateTime<chrono::Utc>,
     pub total_files_scanned: usize,
-    pub total_licenses_found: usize,
+    pub total_detections: usize,
     pub scan_duration_seconds: f64,
     pub noncompliant_files: usize,
+    pub results: Vec<ScanResult>,
 }
 
 /// Defines the available output formats
@@ -57,6 +59,7 @@ pub enum OutputFormat {
 pub struct ScannerConfig {
     pub paths: Vec<PathBuf>,
     pub licenses: PathBuf,
+    pub ignores: Vec<String>,
     pub extensions: Option<Vec<String>>,
     pub output_file: Option<PathBuf>,
     pub output_format: OutputFormat,

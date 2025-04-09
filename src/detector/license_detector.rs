@@ -108,7 +108,7 @@ impl LicenseDatabase {
             .collect()
     }
 
-    pub fn get_all_licenses(&self) -> Vec<License> {
+    pub fn _get_all_licenses(&self) -> Vec<License> {
         self.licenses.clone()
     }
 }
@@ -171,7 +171,7 @@ impl Detector for LicenseDetector {
     fn detect(
         &self,
         content: &str,
-        context: &DetectionContext,
+        _context: &DetectionContext,
     ) -> Result<Vec<DetectionResult>, Box<dyn Error>> {
         // Look for a license match in the content
         if let Some(license) = self.find_match(content) {

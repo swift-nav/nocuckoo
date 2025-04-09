@@ -88,9 +88,11 @@ impl Scanner for ScannerCore {
         let files: Result<Vec<std::path::PathBuf>, Box<dyn Error>> =
             config.paths.iter().try_fold(Vec::new(), |mut acc, path| {
                 // Get files for this path and handle potential errors
-                let path_files = self
-                    .fs_interface
-                    .get_files_to_scan(path, &config.extensions)?;
+                let path_files = self.fs_interface.get_files_to_scan(
+                    path,
+                    &config.extensions,
+                    config.ignores.clone(),
+                )?;
                 acc.extend(path_files);
                 Ok(acc)
             });
@@ -126,7 +128,7 @@ impl Scanner for ScannerCore {
         let all_results = results.lock().unwrap().clone();
 
         // Count total licenses found
-        let total_licenses_found = all_results
+        let total_detections = all_results
             .iter()
             .map(|result| result.detections.len())
             .sum();
@@ -139,9 +141,16 @@ impl Scanner for ScannerCore {
         let scan_duration = start_time.elapsed().as_secs_f64();
 
         Ok(ScanResults {
+            path: config
+                .paths
+                .iter()
+                .map(|p| p.to_string_lossy().to_string())
+                .collect::<Vec<String>>()
+                .join(", "),
+            timestamp: chrono::Utc::now(),
             results: all_results,
             total_files_scanned: files.len(),
-            total_licenses_found,
+            total_detections,
             scan_duration_seconds: scan_duration,
             noncompliant_files,
         })

@@ -40,7 +40,7 @@ impl Detector for CopyrightDetector {
     fn detect(
         &self,
         content: &str,
-        context: &DetectionContext,
+        _context: &DetectionContext,
     ) -> Result<Vec<DetectionResult>, Box<dyn Error>> {
         let mut results: Vec<DetectionResult> = Vec::new();
         for pattern in &self.pattern_db.patterns {

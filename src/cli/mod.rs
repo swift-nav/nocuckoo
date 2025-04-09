@@ -27,6 +27,10 @@ pub struct Args {
     #[arg(short, long, required = true)]
     pub licenses: PathBuf,
 
+    /// Ignore patterns for files or directories (comma-separated)
+    #[arg(short, long)]
+    pub ignore: Option<String>,
+
     /// File extensions to scan (comma-separated)
     #[arg(short, long, default_value = "rs,go,py,js,ts,java,cpp,cc,h,hpp")]
     pub extensions: Option<String>,
@@ -63,6 +67,13 @@ impl ConfigBuilder {
             _ => Vec::new(),
         };
 
+        let ignore_list = match args.ignore {
+            Some(ignore_string) if !ignore_string.trim().is_empty() => {
+                comma_separated_string_to_vec(&ignore_string)
+            }
+            _ => Vec::new(),
+        };
+
         // Determine output format from file extension or default to stdout
         let output_format = if let Some(path) = &args.output_file {
             match path.extension().and_then(|ext| ext.to_str()) {
@@ -77,6 +88,7 @@ impl ConfigBuilder {
         Ok(ScannerConfig {
             paths: args.paths,
             licenses: args.licenses,
+            ignores: ignore_list,
             extensions,
             output_file: args.output_file,
             output_format,
