@@ -1,20 +1,20 @@
-mod stdout_report;
-mod json_report;
 mod html_report;
+mod json_report;
+mod stdout_report;
 
-use std::error::Error;
 use crate::models::{OutputFormat, ScanResults};
+use std::error::Error;
 
-pub use stdout_report::StdoutReportGenerator;
-pub use json_report::JsonReportGenerator;
 pub use html_report::HtmlReportGenerator;
+pub use json_report::JsonReportGenerator;
+pub use stdout_report::StdoutReportGenerator;
 
 /// The ReportGenerator trait is implemented by components that can format scan results
 /// into different output formats.
 pub trait ReportGenerator {
     /// Generates a formatted report from the scan results
     fn generate(&self, results: &ScanResults) -> Result<String, Box<dyn Error>>;
-    
+
     /// Gets the type of format this generator produces
     fn format_type(&self) -> OutputFormat;
 }

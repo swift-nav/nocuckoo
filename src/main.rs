@@ -22,8 +22,16 @@ fn main() {
 
     // Create and register detectors
     let mut registry = DetectorRegistry::new();
-    registry.register(Box::new(LicenseDetector::with_directory(&config.licenses)));
-    registry.register(Box::new(CopyrightDetector::new()));
+
+    // Initialize LicenseDetector with whitelist
+    let mut license_detector = LicenseDetector::with_directory(&config.licenses);
+    license_detector.add_whitelist(config.whitelist.clone());
+    registry.register(Box::new(license_detector));
+
+    // Initialize CopyrightDetector with whitelist
+    let mut copyright_detector = CopyrightDetector::new();
+    copyright_detector.add_whitelist(config.whitelist.clone());
+    registry.register(Box::new(copyright_detector));
 
     // Create the filesystem interface
     let fs_interface = Box::new(DefaultFileSystemInterface::new());
@@ -60,11 +68,7 @@ fn main() {
         None => println!("{}", report),
     }
 
-    println!("Scan completed successfully!");
-    println!("Files scanned: {}", results.total_files_scanned);
-    println!("Licenses found: {}", results.total_licenses_found);
-    println!(
-        "Scan duration: {:.2} seconds",
-        results.scan_duration_seconds
-    );
+    if results.noncompliant_files > 0 {
+        std::process::exit(1);
+    }
 }

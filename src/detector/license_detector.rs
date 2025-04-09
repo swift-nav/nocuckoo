@@ -119,12 +119,14 @@ impl LicenseDatabase {
 /// Implementation of Detector that searches for license information
 pub struct LicenseDetector {
     license_db: LicenseDatabase,
+    whitelist: Vec<String>,
 }
 
 impl LicenseDetector {
     pub fn new() -> Self {
         Self {
             license_db: LicenseDatabase::new(),
+            whitelist: Vec::new(),
         }
     }
 
@@ -132,7 +134,12 @@ impl LicenseDetector {
     pub fn with_directory<P: AsRef<Path>>(license_dir: P) -> Self {
         Self {
             license_db: LicenseDatabase::with_directory(license_dir),
+            whitelist: Vec::new(),
         }
+    }
+
+    pub fn add_whitelist(&mut self, whitelist: Vec<String>) {
+        self.whitelist = whitelist;
     }
 
     /// Compare two fingerprints and return similarity score (0.0-1.0)
@@ -174,6 +181,7 @@ impl Detector for LicenseDetector {
             return Ok(vec![DetectionResult {
                 message: license.id.clone(),
                 detector: self.name(),
+                whitelisted: self.whitelist.iter().any(|w| license.id.contains(w)),
             }]);
         }
 
@@ -266,5 +274,99 @@ mod tests {
         let license_snippet = "This is a mock MIT license for testing purposes only. It is supposed to contain some text. And some additional text.";
         let result = detector.detect(license_snippet, &context).unwrap();
         assert!(result.len() > 0, "Failed to detect known license text");
+    }
+
+    #[test]
+    fn test_whitelist_exact_match() {
+        let mut detector = LicenseDetector::new();
+        let context = DetectionContext {
+            file_path: PathBuf::from("test_file.txt"),
+        };
+        detector.license_db.licenses = vec![License {
+            id: "MIT".to_string(),
+            name: "MIT License".to_string(),
+            text: "MIT license text for testing".to_string(),
+            fingerprint: LicenseDatabase::generate_fingerprint("MIT license text for testing"),
+        }];
+        detector.add_whitelist(vec!["MIT".to_string()]);
+
+        let result = detector
+            .detect("MIT license text for testing", &context)
+            .unwrap();
+        assert!(result.len() > 0, "Failed to detect license");
+        assert!(result[0].whitelisted, "License should be whitelisted");
+    }
+
+    #[test]
+    fn test_whitelist_substring_match() {
+        let mut detector = LicenseDetector::new();
+        let context = DetectionContext {
+            file_path: PathBuf::from("test_file.txt"),
+        };
+        detector.license_db.licenses = vec![License {
+            id: "Apache-2.0".to_string(),
+            name: "Apache License 2.0".to_string(),
+            text: "Apache license text for testing".to_string(),
+            fingerprint: LicenseDatabase::generate_fingerprint("Apache license text for testing"),
+        }];
+        detector.add_whitelist(vec!["Apache".to_string()]);
+
+        let result = detector
+            .detect("Apache license text for testing", &context)
+            .unwrap();
+        assert!(result.len() > 0, "Failed to detect license");
+        assert!(
+            result[0].whitelisted,
+            "License should be whitelisted as it contains 'Apache'"
+        );
+    }
+
+    #[test]
+    fn test_whitelist_no_match() {
+        let mut detector = LicenseDetector::new();
+        let context = DetectionContext {
+            file_path: PathBuf::from("test_file.txt"),
+        };
+        detector.license_db.licenses = vec![License {
+            id: "GPL-3.0".to_string(),
+            name: "GNU General Public License v3.0".to_string(),
+            text: "GPL license text for testing".to_string(),
+            fingerprint: LicenseDatabase::generate_fingerprint("GPL license text for testing"),
+        }];
+        detector.add_whitelist(vec!["MIT".to_string(), "Apache".to_string()]);
+
+        let result = detector
+            .detect("GPL license text for testing", &context)
+            .unwrap();
+        assert!(result.len() > 0, "Failed to detect license");
+        assert!(!result[0].whitelisted, "License should not be whitelisted");
+    }
+
+    #[test]
+    fn test_whitelist_multiple_entries() {
+        let mut detector = LicenseDetector::new();
+        let context = DetectionContext {
+            file_path: PathBuf::from("test_file.txt"),
+        };
+        detector.license_db.licenses = vec![License {
+            id: "BSD-3-Clause".to_string(),
+            name: "BSD 3-Clause License".to_string(),
+            text: "BSD license text for testing".to_string(),
+            fingerprint: LicenseDatabase::generate_fingerprint("BSD license text for testing"),
+        }];
+        detector.add_whitelist(vec![
+            "MIT".to_string(),
+            "Apache".to_string(),
+            "BSD".to_string(),
+        ]);
+
+        let result = detector
+            .detect("BSD license text for testing", &context)
+            .unwrap();
+        assert!(result.len() > 0, "Failed to detect license");
+        assert!(
+            result[0].whitelisted,
+            "License should be whitelisted as it contains 'BSD'"
+        );
     }
 }

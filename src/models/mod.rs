@@ -22,6 +22,7 @@ pub struct DetectionContext {
 pub struct DetectionResult {
     pub message: String,
     pub detector: String,
+    pub whitelisted: bool,
 }
 
 /// Result of scanning a single file
@@ -40,6 +41,7 @@ pub struct ScanResults {
     pub total_files_scanned: usize,
     pub total_licenses_found: usize,
     pub scan_duration_seconds: f64,
+    pub noncompliant_files: usize,
 }
 
 /// Defines the available output formats
@@ -58,4 +60,5 @@ pub struct ScannerConfig {
     pub extensions: Option<Vec<String>>,
     pub output_file: Option<PathBuf>,
     pub output_format: OutputFormat,
+    pub whitelist: Vec<String>,
 }

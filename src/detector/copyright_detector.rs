@@ -20,13 +20,19 @@ impl PatternDatabase {
 /// Implementation of Detector that searches for copyright notices
 pub struct CopyrightDetector {
     pattern_db: PatternDatabase,
+    whitelist: Vec<String>,
 }
 
 impl CopyrightDetector {
     pub fn new() -> Self {
         Self {
             pattern_db: PatternDatabase::new(),
+            whitelist: Vec::new(),
         }
+    }
+
+    pub fn add_whitelist(&mut self, whitelist: Vec<String>) {
+        self.whitelist = whitelist;
     }
 }
 
@@ -49,6 +55,8 @@ impl Detector for CopyrightDetector {
                         results.push(DetectionResult {
                             message: matched_text.to_string(),
                             detector: self.name(),
+                            // Allow for any whitelisted string to be contained in the copyright notice
+                            whitelisted: self.whitelist.iter().any(|w| matched_text.contains(w)),
                         });
                     }
                 }
@@ -153,5 +161,90 @@ mod tests {
         assert!(result.len() > 0);
         println!("Detected: {:?}", result);
         assert_eq!(result[0].message, "Copyright 2020 Multi Line Corp");
+    }
+
+    #[test]
+    fn test_whitelist_exact_match() {
+        let mut detector = CopyrightDetector::new();
+        detector.add_whitelist(vec!["Copyright 2023 John Doe".to_string()]);
+
+        let content = "This is a file with Copyright 2023 John Doe";
+        let context = DetectionContext {
+            file_path: PathBuf::from("test_file.txt"),
+        };
+
+        let result = detector.detect(content, &context).unwrap();
+        assert!(result.len() > 0);
+        assert!(result[0].whitelisted);
+    }
+
+    #[test]
+    fn test_whitelist_substring_match() {
+        let mut detector = CopyrightDetector::new();
+        detector.add_whitelist(vec!["John Doe".to_string()]);
+
+        let content = "This is a file with Copyright 2023 John Doe Corporation";
+        let context = DetectionContext {
+            file_path: PathBuf::from("test_file.txt"),
+        };
+
+        let result = detector.detect(content, &context).unwrap();
+        assert!(result.len() > 0);
+        assert!(result[0].whitelisted);
+    }
+
+    #[test]
+    fn test_whitelist_no_match() {
+        let mut detector = CopyrightDetector::new();
+        detector.add_whitelist(vec!["Jane Smith".to_string()]);
+
+        let content = "This is a file with Copyright 2023 John Doe";
+        let context = DetectionContext {
+            file_path: PathBuf::from("test_file.txt"),
+        };
+
+        let result = detector.detect(content, &context).unwrap();
+        assert!(result.len() > 0);
+        assert!(!result[0].whitelisted);
+    }
+
+    #[test]
+    fn test_whitelist_multiple_entries() {
+        let mut detector = CopyrightDetector::new();
+        detector.add_whitelist(vec![
+            "Jane Smith".to_string(),
+            "Acme Inc".to_string(),
+            "John".to_string(),
+        ]);
+
+        let content = "This is a file with Copyright 2023 John Doe";
+        let context = DetectionContext {
+            file_path: PathBuf::from("test_file.txt"),
+        };
+
+        let result = detector.detect(content, &context).unwrap();
+        assert!(result.len() > 0);
+        assert!(
+            result[0].whitelisted,
+            "Should be whitelisted as it contains 'John'"
+        );
+    }
+
+    #[test]
+    fn test_whitelist_year_match() {
+        let mut detector = CopyrightDetector::new();
+        detector.add_whitelist(vec!["2022".to_string()]);
+
+        let content = "This code is (c) 2022 Acme Corporation";
+        let context = DetectionContext {
+            file_path: PathBuf::from("test_file.txt"),
+        };
+
+        let result = detector.detect(content, &context).unwrap();
+        assert!(result.len() > 0);
+        assert!(
+            result[0].whitelisted,
+            "Should be whitelisted as it contains '2022'"
+        );
     }
 }

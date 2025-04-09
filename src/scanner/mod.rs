@@ -122,6 +122,11 @@ impl Scanner for ScannerCore {
             .map(|result| result.detections.len())
             .sum();
 
+        let noncompliant_files = all_results
+            .iter()
+            .filter(|result| result.detections.iter().any(|det| !det.whitelisted))
+            .count();
+
         let scan_duration = start_time.elapsed().as_secs_f64();
 
         Ok(ScanResults {
@@ -129,6 +134,7 @@ impl Scanner for ScannerCore {
             total_files_scanned: files.len(),
             total_licenses_found,
             scan_duration_seconds: scan_duration,
+            noncompliant_files,
         })
     }
 }

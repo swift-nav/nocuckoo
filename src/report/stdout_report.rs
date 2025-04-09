@@ -5,7 +5,7 @@ use std::io::Write;
 use tabwriter::TabWriter;
 
 /// Report generator that formats scan results for terminal output
-pub struct StdoutReportGenerator;
+pub struct StdoutReportGenerator {}
 
 impl StdoutReportGenerator {
     pub fn new() -> Self {
@@ -15,22 +15,29 @@ impl StdoutReportGenerator {
 
 impl ReportGenerator for StdoutReportGenerator {
     fn generate(&self, results: &ScanResults) -> Result<String, Box<dyn Error>> {
-        // To be implemented: format results for terminal output
+        let num_whitelisted_detections = results
+            .results
+            .iter()
+            .flat_map(|result| result.detections.iter().filter(|det| det.whitelisted))
+            .count();
         let mut output = format!(
             "Scan Results\n------------\n\
             Files scanned:\t{}\n\
-            Detections:\t{}\n\
+            Detections:\t{} ({} whitelisted)\n\
             Scan duration:\t{:.2} seconds\n\
+            Non-compliant files:\t{}\n\
             ------------\n\
             Files:\n",
             results.total_files_scanned,
             results.total_licenses_found,
+            num_whitelisted_detections,
             results.scan_duration_seconds,
+            results.noncompliant_files,
         );
 
         for result in &results.results {
-            if result.detections.is_empty() {
-                // Skip printing for files without any detections
+            if result.detections.is_empty() || result.detections.iter().all(|det| det.whitelisted) {
+                // Skip printing for files without any detections or if all detections are whitelisted
                 continue;
             }
             output.push_str(&format!("  {}\t", result.file_path,));
@@ -41,6 +48,10 @@ impl ReportGenerator for StdoutReportGenerator {
                     &result
                         .detections
                         .iter()
+                        .filter(|det| {
+                            // Filter out whitelisted detections
+                            !det.whitelisted
+                        })
                         .map(|det| format!("{}: {}", det.detector, det.message))
                         .collect::<Vec<String>>()
                         .join("\n\t"),

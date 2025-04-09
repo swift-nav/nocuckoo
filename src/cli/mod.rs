@@ -34,21 +34,34 @@ pub struct Args {
     /// Output file path (optional, default: stdout)
     #[arg(short, long)]
     pub output_file: Option<PathBuf>,
+
+    /// List of whitelisted detections, e.g. licenses (SPDX IDs) or copyright notices (comma-separated).
+    /// Example: "MIT,Apache-2.0,Copyright (c) 2023 John Doe"
+    #[arg(short, long)]
+    pub whitelist: Option<String>,
 }
 
 /// Configuration builder that converts CLI args into scanner configuration
 pub struct ConfigBuilder;
 
+fn comma_separated_string_to_vec(input: &str) -> Vec<String> {
+    input.split(',').map(|s| s.trim().to_string()).collect()
+}
+
 impl ConfigBuilder {
     /// Builds a ScannerConfig from CLI arguments
     pub fn build_from_args(args: Args) -> Result<ScannerConfig, Box<dyn Error>> {
         // Process extensions if provided
-        let extensions = args.extensions.map(|ext_string| {
-            ext_string
-                .split(',')
-                .map(|s| s.trim().to_string())
-                .collect::<Vec<String>>()
-        });
+        let extensions = args
+            .extensions
+            .map(|ext_string| comma_separated_string_to_vec(&ext_string));
+
+        let whitelist = match args.whitelist {
+            Some(whitelist_string) if !whitelist_string.trim().is_empty() => {
+                comma_separated_string_to_vec(&whitelist_string)
+            }
+            _ => Vec::new(),
+        };
 
         // Determine output format from file extension or default to stdout
         let output_format = if let Some(path) = &args.output_file {
@@ -67,6 +80,7 @@ impl ConfigBuilder {
             extensions,
             output_file: args.output_file,
             output_format,
+            whitelist,
         })
     }
 }
