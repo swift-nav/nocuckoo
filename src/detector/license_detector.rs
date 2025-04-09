@@ -168,13 +168,13 @@ impl Detector for LicenseDetector {
         &self,
         content: &str,
         context: &DetectionContext,
-    ) -> Result<Option<DetectionResult>, Box<dyn Error>> {
+    ) -> Result<Option<Vec<DetectionResult>>, Box<dyn Error>> {
         // Look for a license match in the content
         if let Some(license) = self.find_match(content) {
-            return Ok(Some(DetectionResult {
+            return Ok(Some(vec![DetectionResult {
                 message: license.id.clone(),
                 detector: self.name(),
-            }));
+            }]));
         }
 
         // No license found

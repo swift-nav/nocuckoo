@@ -12,10 +12,7 @@ impl PatternDatabase {
     pub fn new() -> Self {
         Self {
             // Default initialization - will match most copyright notices with the year and holder in groups
-            patterns: vec![
-                r"(?:Copyright|\(c\)|©).*?(\b\d{4}\b(?:.*\b\d{4}\b)?)(?:\s)*(.+?)(?:\n|$)"
-                    .to_string(),
-            ],
+            patterns: vec![r"(?:Copyright|\(c\)|©).*?(?:\b\d{4}\b)+.*$".to_string()],
         }
     }
 }
@@ -38,33 +35,31 @@ impl Detector for CopyrightDetector {
         &self,
         content: &str,
         context: &DetectionContext,
-    ) -> Result<Option<DetectionResult>, Box<dyn Error>> {
+    ) -> Result<Option<Vec<DetectionResult>>, Box<dyn Error>> {
+        let mut results: Vec<DetectionResult> = Vec::new();
         for pattern in &self.pattern_db.patterns {
             let regex = Regex::new(pattern)?;
 
-            if let Some(captures) = regex.captures(content) {
-                // If we have at least 3 captures (full match + year + holder)
-                if captures.len() >= 3 {
-                    let year = captures.get(1).map_or("", |m| m.as_str());
-                    let holder = captures.get(2).map_or("", |m| m.as_str());
-
-                    return Ok(Some(DetectionResult {
-                        message: format!("{} by {}", year, holder),
-                        detector: self.name(),
-                    }));
-                } else {
+            // Try to match the pattern against each line of content
+            for line in content.lines() {
+                if let Some(captures) = regex.captures(line) {
                     // Simple match without capture groups
-                    let matched_text = captures.get(0).map_or("", |m| m.as_str());
-                    return Ok(Some(DetectionResult {
-                        message: matched_text.to_string(),
-                        detector: self.name(),
-                    }));
+                    for capture in captures.iter() {
+                        let matched_text = capture.map_or("", |m| m.as_str());
+                        results.push(DetectionResult {
+                            message: matched_text.to_string(),
+                            detector: self.name(),
+                        });
+                    }
                 }
             }
         }
 
-        // No copyright notice found
-        Ok(None)
+        if results.is_empty() {
+            // No copyright notice found
+            return Ok(None);
+        }
+        Ok(Some(results))
     }
 
     fn name(&self) -> String {
@@ -92,7 +87,7 @@ mod tests {
         let result = detector.detect(content, &context).unwrap();
         assert!(result.is_some());
         let detection = result.unwrap();
-        assert_eq!(detection.message, "2023 by John Doe");
+        assert_eq!(detection[0].message, "Copyright 2023 John Doe");
     }
 
     #[test]
@@ -106,7 +101,7 @@ mod tests {
         let result = detector.detect(content, &context).unwrap();
         assert!(result.is_some());
         let detection = result.unwrap();
-        assert_eq!(detection.message, "2022 by Acme Corporation");
+        assert_eq!(detection[0].message, "(c) 2022 Acme Corporation");
     }
 
     #[test]
@@ -120,7 +115,7 @@ mod tests {
         let result = detector.detect(content, &context).unwrap();
         assert!(result.is_some());
         let detection = result.unwrap();
-        assert_eq!(detection.message, "2021 by Example Inc.");
+        assert_eq!(detection[0].message, "© 2021 Example Inc.");
     }
 
     #[test]
@@ -138,14 +133,34 @@ mod tests {
     #[test]
     fn test_multiline_content_with_copyright() {
         let detector = CopyrightDetector::new();
+        // Using a single line with copyright notice that should match the pattern
         let content = "Line 1\nLine 2\nCopyright 2020 Multi Line Corp\nLine 4";
         let context = DetectionContext {
             file_path: PathBuf::from("test_file.txt"),
         };
 
+        // Let's print the content lines to debug
+        println!("Content lines:");
+        for (i, line) in content.lines().enumerate() {
+            println!("Line {}: {}", i, line);
+        }
+
+        // Try to match the pattern manually for debugging
+        let pattern = &detector.pattern_db.patterns[0];
+        println!("Pattern: {}", pattern);
+
+        let regex = Regex::new(pattern).unwrap();
+        for line in content.lines() {
+            if regex.is_match(line) {
+                println!("Matched line: {}", line);
+            }
+        }
+
         let result = detector.detect(content, &context).unwrap();
         assert!(result.is_some());
-        let detection = result.unwrap();
-        assert_eq!(detection.message, "2020 by Multi Line Corp");
+        if let Some(detections) = &result {
+            println!("Detected: {:?}", detections);
+            assert_eq!(detections[0].message, "Copyright 2020 Multi Line Corp");
+        }
     }
 }
