@@ -1,8 +1,6 @@
 use clap::Parser;
 use std::fs;
-use std::io::Write;
 use std::process;
-use tabwriter::TabWriter;
 
 use nocuckoo::cli::{Args, ConfigBuilder};
 use nocuckoo::detector::{CopyrightDetector, LicenseDetector};
@@ -59,12 +57,7 @@ fn main() {
                 process::exit(1);
             }
         }
-        None => {
-            let mut tw = TabWriter::new(vec![]);
-            tw.write_all(report.as_bytes()).unwrap();
-            let output = String::from_utf8(tw.into_inner().unwrap()).unwrap();
-            println!("{}", output);
-        }
+        None => println!("{}", report),
     }
 
     println!("Scan completed successfully!");

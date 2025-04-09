@@ -57,10 +57,9 @@ impl ScannerCore {
                     for detector in &self.detectors {
                         // Try to detect licenses with this detector
                         match detector.detect(&content, &context) {
-                            Ok(Some(detection_result)) => {
+                            Ok(detection_result) => {
                                 scan_result.detections.extend(detection_result);
                             }
-                            Ok(None) => (), // No detection, continue
                             Err(e) => {
                                 scan_result.error_message = Some(format!("Detector error: {}", e));
                             }

@@ -35,12 +35,12 @@ impl Detector for CopyrightDetector {
         &self,
         content: &str,
         context: &DetectionContext,
-    ) -> Result<Option<Vec<DetectionResult>>, Box<dyn Error>> {
+    ) -> Result<Vec<DetectionResult>, Box<dyn Error>> {
         let mut results: Vec<DetectionResult> = Vec::new();
         for pattern in &self.pattern_db.patterns {
             let regex = Regex::new(pattern)?;
 
-            // Try to match the pattern against each line of content
+            // Process content line by line to properly handle multiline files
             for line in content.lines() {
                 if let Some(captures) = regex.captures(line) {
                     // Simple match without capture groups
@@ -55,11 +55,7 @@ impl Detector for CopyrightDetector {
             }
         }
 
-        if results.is_empty() {
-            // No copyright notice found
-            return Ok(None);
-        }
-        Ok(Some(results))
+        Ok(results)
     }
 
     fn name(&self) -> String {
@@ -85,9 +81,8 @@ mod tests {
         };
 
         let result = detector.detect(content, &context).unwrap();
-        assert!(result.is_some());
-        let detection = result.unwrap();
-        assert_eq!(detection[0].message, "Copyright 2023 John Doe");
+        assert!(result.len() > 0);
+        assert_eq!(result[0].message, "Copyright 2023 John Doe");
     }
 
     #[test]
@@ -99,9 +94,8 @@ mod tests {
         };
 
         let result = detector.detect(content, &context).unwrap();
-        assert!(result.is_some());
-        let detection = result.unwrap();
-        assert_eq!(detection[0].message, "(c) 2022 Acme Corporation");
+        assert!(result.len() > 0);
+        assert_eq!(result[0].message, "(c) 2022 Acme Corporation");
     }
 
     #[test]
@@ -113,9 +107,8 @@ mod tests {
         };
 
         let result = detector.detect(content, &context).unwrap();
-        assert!(result.is_some());
-        let detection = result.unwrap();
-        assert_eq!(detection[0].message, "© 2021 Example Inc.");
+        assert!(result.len() > 0);
+        assert_eq!(result[0].message, "© 2021 Example Inc.");
     }
 
     #[test]
@@ -127,7 +120,7 @@ mod tests {
         };
 
         let result = detector.detect(content, &context).unwrap();
-        assert!(result.is_none());
+        assert!(result.is_empty());
     }
 
     #[test]
@@ -157,10 +150,8 @@ mod tests {
         }
 
         let result = detector.detect(content, &context).unwrap();
-        assert!(result.is_some());
-        if let Some(detections) = &result {
-            println!("Detected: {:?}", detections);
-            assert_eq!(detections[0].message, "Copyright 2020 Multi Line Corp");
-        }
+        assert!(result.len() > 0);
+        println!("Detected: {:?}", result);
+        assert_eq!(result[0].message, "Copyright 2020 Multi Line Corp");
     }
 }

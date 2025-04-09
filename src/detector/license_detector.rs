@@ -168,17 +168,17 @@ impl Detector for LicenseDetector {
         &self,
         content: &str,
         context: &DetectionContext,
-    ) -> Result<Option<Vec<DetectionResult>>, Box<dyn Error>> {
+    ) -> Result<Vec<DetectionResult>, Box<dyn Error>> {
         // Look for a license match in the content
         if let Some(license) = self.find_match(content) {
-            return Ok(Some(vec![DetectionResult {
+            return Ok(vec![DetectionResult {
                 message: license.id.clone(),
                 detector: self.name(),
-            }]));
+            }]);
         }
 
         // No license found
-        Ok(None)
+        Ok(vec![])
     }
 
     fn name(&self) -> String {
@@ -245,7 +245,7 @@ mod tests {
 
         // Test with an empty file - should find no license
         let result = detector.detect("", &context).unwrap();
-        assert!(result.is_none(), "Found a license in empty content");
+        assert!(result.is_empty(), "Found a license in empty content");
     }
 
     #[test]
@@ -265,6 +265,6 @@ mod tests {
 
         let license_snippet = "This is a mock MIT license for testing purposes only. It is supposed to contain some text. And some additional text.";
         let result = detector.detect(license_snippet, &context).unwrap();
-        assert!(result.is_some(), "Failed to detect known license text");
+        assert!(result.len() > 0, "Failed to detect known license text");
     }
 }

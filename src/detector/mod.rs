@@ -23,7 +23,7 @@ pub trait Detector: Send + Sync {
         &self,
         content: &str,
         context: &DetectionContext,
-    ) -> Result<Option<Vec<DetectionResult>>, Box<dyn Error>>;
+    ) -> Result<Vec<DetectionResult>, Box<dyn Error>>;
 
     /// Gets the name of this detector
     fn name(&self) -> String;

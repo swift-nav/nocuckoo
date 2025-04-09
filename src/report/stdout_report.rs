@@ -1,6 +1,8 @@
 use crate::models::{OutputFormat, ScanResults};
 use crate::report::ReportGenerator;
 use std::error::Error;
+use std::io::Write;
+use tabwriter::TabWriter;
 
 /// Report generator that formats scan results for terminal output
 pub struct StdoutReportGenerator;
@@ -27,6 +29,10 @@ impl ReportGenerator for StdoutReportGenerator {
         );
 
         for result in &results.results {
+            if result.detections.is_empty() {
+                // Skip printing for files without any detections
+                continue;
+            }
             output.push_str(&format!("  {}\t", result.file_path,));
             if result.error_message.is_some() {
                 output.push_str(&format!("{}\n", result.error_message.clone().unwrap()));
@@ -35,7 +41,7 @@ impl ReportGenerator for StdoutReportGenerator {
                     &result
                         .detections
                         .iter()
-                        .map(|det| format!("{} ({})", det.message, det.detector))
+                        .map(|det| format!("{}: {}", det.detector, det.message))
                         .collect::<Vec<String>>()
                         .join("\n\t"),
                 );
@@ -43,7 +49,11 @@ impl ReportGenerator for StdoutReportGenerator {
             }
         }
 
-        Ok(output)
+        let mut tw = TabWriter::new(vec![]);
+        tw.write_all(output.as_bytes()).unwrap();
+        let report = String::from_utf8(tw.into_inner().unwrap()).unwrap();
+
+        Ok(report)
     }
 
     fn format_type(&self) -> OutputFormat {
