@@ -55,7 +55,7 @@ pub enum OutputFormat {
 /// Configuration for the scanner
 #[derive(Debug, Clone)]
 pub struct ScannerConfig {
-    pub path: PathBuf,
+    pub paths: Vec<PathBuf>,
     pub licenses: PathBuf,
     pub extensions: Option<Vec<String>>,
     pub output_file: Option<PathBuf>,

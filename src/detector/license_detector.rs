@@ -1,4 +1,4 @@
-use crate::NUM_FILE_HEADER_LINES;
+use crate::NUM_FILE_HEADER_CHARS;
 use crate::constants::LICENSE_JACCARD_THRESHODLD;
 use crate::detector::Detector;
 use crate::models::{DetectionContext, DetectionResult, License};
@@ -59,11 +59,6 @@ impl LicenseDatabase {
         Ok(licenses)
     }
 
-    /// Truncate a string to a specified number of lines
-    fn truncate_lines(text: &str, n: usize) -> String {
-        text.lines().take(n).collect::<Vec<&str>>().join("\n")
-    }
-
     /// Parse a single JSON license file into a License struct
     fn parse_license_file(file_path: &Path) -> Result<License, Box<dyn Error>> {
         let mut file = File::open(file_path)?;
@@ -92,10 +87,12 @@ impl LicenseDatabase {
             id: license_id.to_string(),
             name: name.to_string(),
             text: license_text.to_string(),
-            fingerprint: Self::generate_fingerprint(&Self::truncate_lines(
-                license_text,
-                NUM_FILE_HEADER_LINES,
-            )),
+            fingerprint: Self::generate_fingerprint(
+                &license_text
+                    .chars()
+                    .take(NUM_FILE_HEADER_CHARS)
+                    .collect::<String>(),
+            ),
         })
     }
 

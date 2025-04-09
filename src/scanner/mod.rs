@@ -84,9 +84,19 @@ impl Scanner for ScannerCore {
     fn scan(&self, config: &ScannerConfig) -> Result<ScanResults, Box<dyn Error>> {
         let start_time = Instant::now();
 
-        let files: Vec<std::path::PathBuf> = self
-            .fs_interface
-            .get_files_to_scan(&config.path, &config.extensions)?;
+        // Collect files from all provided paths with proper error handling
+        let files: Result<Vec<std::path::PathBuf>, Box<dyn Error>> =
+            config.paths.iter().try_fold(Vec::new(), |mut acc, path| {
+                // Get files for this path and handle potential errors
+                let path_files = self
+                    .fs_interface
+                    .get_files_to_scan(path, &config.extensions)?;
+                acc.extend(path_files);
+                Ok(acc)
+            });
+
+        // Unwrap the result or return the error
+        let files = files?;
 
         let results: Arc<Mutex<Vec<ScanResult>>> = Arc::new(Mutex::new(Vec::new()));
 
@@ -94,7 +104,6 @@ impl Scanner for ScannerCore {
         let num_threads = std::thread::available_parallelism()
             .map(|p| p.get())
             .unwrap_or(8);
-        println!("Using {} threads for scanning", num_threads);
 
         // Create a thread pool
         let pool = rayon::ThreadPoolBuilder::new()

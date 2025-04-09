@@ -7,7 +7,7 @@ pub mod report;
 pub mod scanner;
 
 // Re-export main components for easier access
-pub use constants::NUM_FILE_HEADER_LINES;
+pub use constants::NUM_FILE_HEADER_CHARS;
 pub use detector::Detector;
 pub use report::ReportGenerator;
 pub use scanner::Scanner;

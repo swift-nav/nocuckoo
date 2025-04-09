@@ -18,7 +18,7 @@ use std::fs;
 use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
-use crate::NUM_FILE_HEADER_LINES;
+use crate::NUM_FILE_HEADER_CHARS;
 
 /// Interface for file system operations
 pub trait FileSystemInterface: Send + Sync {
@@ -44,20 +44,35 @@ impl DefaultFileSystemInterface {
         Self {}
     }
 
-    fn read_n_lines<P: AsRef<Path>>(filename: P, n: usize) -> io::Result<String> {
+    fn read_n_chars<P: AsRef<Path>>(filename: P, n: usize) -> io::Result<String> {
         let file = fs::File::open(filename)?;
-        let reader = BufReader::new(file);
+        let mut reader = BufReader::new(file);
 
-        let lines: Result<Vec<String>, io::Error> = reader.lines().take(n).collect();
+        let mut buffer = String::new();
+        let mut chars_read = 0;
 
-        // Join the lines with newlines to preserve the original format
-        Ok(lines?.join("\n"))
+        // Read chunks until we have at least n characters or reach EOF
+        while chars_read < n {
+            let bytes_read = reader.read_line(&mut buffer)?;
+            if bytes_read == 0 {
+                // End of file reached
+                break;
+            }
+            chars_read = buffer.chars().count();
+        }
+
+        // Trim to the first n characters if we read more
+        if chars_read > n {
+            buffer = buffer.chars().take(n).collect();
+        }
+
+        Ok(buffer)
     }
 }
 
 impl FileSystemInterface for DefaultFileSystemInterface {
     fn read_file_header(&self, path: &Path) -> Result<String, Box<dyn Error>> {
-        match Self::read_n_lines(path, NUM_FILE_HEADER_LINES) {
+        match Self::read_n_chars(path, NUM_FILE_HEADER_CHARS) {
             Ok(content) => Ok(content),
             Err(e) => Err(Box::new(e)),
         }

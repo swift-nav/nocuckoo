@@ -19,9 +19,9 @@ use crate::models::{OutputFormat, ScannerConfig};
     about = "A command-line tool for scanning source code files to detect and extract license information"
 )]
 pub struct Args {
-    /// Path to the file or directory to scan
+    /// Paths to scan
     #[arg(required = true)]
-    pub path: PathBuf,
+    pub paths: Vec<PathBuf>,
 
     /// Path to the license database (directory of SPDX JSON files)
     #[arg(short, long, required = true)]
@@ -75,7 +75,7 @@ impl ConfigBuilder {
         };
 
         Ok(ScannerConfig {
-            path: args.path,
+            paths: args.paths,
             licenses: args.licenses,
             extensions,
             output_file: args.output_file,

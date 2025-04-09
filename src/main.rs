@@ -68,6 +68,11 @@ fn main() {
         None => println!("{}", report),
     }
 
+    println!(
+        "Scan completed successfully in {:.2} seconds",
+        results.scan_duration_seconds,
+    );
+
     if results.noncompliant_files > 0 {
         std::process::exit(1);
     }
