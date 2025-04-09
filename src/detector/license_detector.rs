@@ -203,7 +203,7 @@ mod tests {
     #[test]
     fn test_license_database_loads_licenses() {
         let db = LicenseDatabase::new();
-        let licenses = db.get_all_licenses();
+        let licenses = db._get_all_licenses();
 
         // We should have at least some licenses loaded
         assert!(
@@ -235,7 +235,7 @@ mod tests {
         let db = LicenseDatabase::with_directory(".");
 
         // This should not panic even if no licenses are found
-        let _licenses = db.get_all_licenses();
+        let _licenses = db._get_all_licenses();
     }
 
     #[test]
