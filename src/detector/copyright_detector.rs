@@ -1,3 +1,8 @@
+//! Copyright Detector Module
+//!
+//! This module provides functionality for detecting copyright notices in source code files.
+//! The implementation relies on regular expressions to identify copyright patterns.
+
 use crate::detector::Detector;
 use crate::models::{DetectionContext, DetectionResult};
 use regex::Regex;

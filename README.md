@@ -13,13 +13,19 @@ The name is inspired by the cuckoo bird, a brood parasite that lays its eggs in 
 ## Features
 
 - Scan source code files for license information
-- Support for multiple output formats:
+- Highly configurable file extensions and ignore patterns
+- Directly integratable into a CI solution
+- Whitelist support for accepted licenses
+- Support for multiple report output formats:
   - Standard output (stdout) for human-readable results
   - JSON output for programmatic processing
   - HTML output for web-based viewing and sharing
-- Recursive directory scanning
-- Configurable file extensions and patterns
-- Support for common license formats and headers
+
+## Design Goals
+
+- Performance focused (scans 10,000 files in < 30s)
+- High test coverage
+- Well documented
 
 ## Installation
 
@@ -32,73 +38,31 @@ cd nocuckoo
 cargo build --release
 ```
 
+### License Database
+
+This tool requires a license database to match licenses against.
+The database must be a directory consisting of JSON files in the SPDX format.
+Please download the database directly from [SPDX](https://github.com/spdx/license-list-data/tree/main/json/details).
+
 ## Usage
 
 Basic usage:
 ```bash
-nocuckoo [path] [options]
+nocuckoo [OPTIONS] --licenses <LICENSES> <PATHS>...
 ```
-
-### Options
-
-- `--output-format`: Choose output format (stdout, json, html)
-- `--recursive`: Scan directories recursively
-- `--extensions`: Specify file extensions to scan (comma-separated)
-- `--output-file`: Save output to a file
-
-### Examples
-
-Scan a single file:
-```bash
-nocuckoo path/to/file.rs
-```
-
-Scan a directory recursively with JSON output:
-```bash
-nocuckoo path/to/directory --recursive --output-format json
-```
-
-Generate HTML report:
-```bash
-nocuckoo path/to/directory --output-format html --output-file report.html
-```
+Invoke `nocuckoo --help` for detailed information.
 
 ## Output Formats
 
-### Standard Output
-```
-File: example.py
-License: MIT License
-Location: Lines 1-20
-```
+### Stdio Output
+Prints a report with overall statistics and a tabular per-file summary.
 
 ### JSON Output
-```json
-{
-  "files": [
-    {
-      "path": "example.py",
-      "license": "MIT License",
-      "location": {
-        "start_line": 1,
-        "end_line": 20
-      }
-    }
-  ]
-}
-```
+Outputs a JSON file with detailed report information for further processing.
 
 ### HTML Output
-Generates a formatted HTML report with:
-- File listing
-- License information
-- Search and filter capabilities
-- Export options
+Generates a formatted HTML report with the same information as the Stdio report.
 
 ## License
 
 TBD
-
-## Attribution
-
-This software is using the license database from [SPDX](https://github.com/spdx/license-list-data).

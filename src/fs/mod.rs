@@ -151,3 +151,96 @@ impl FileSystemInterface for DefaultFileSystemInterface {
             .map(|s| s.to_lowercase())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs::File;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_get_files_to_scan() {
+        let temp_dir = tempdir().unwrap();
+        let dir_path = temp_dir.path();
+
+        // Create files with different extensions
+        let rs_file_path = dir_path.join("test.rs");
+        let rs_file = File::create(&rs_file_path).unwrap();
+        drop(rs_file);
+
+        let py_file_path = dir_path.join("test.py");
+        let py_file = File::create(&py_file_path).unwrap();
+        drop(py_file);
+
+        let txt_file_path = dir_path.join("test.txt");
+        let txt_file = File::create(&txt_file_path).unwrap();
+        drop(txt_file);
+
+        // Create a nested directory with a file to ignore
+        let nested_dir = dir_path.join("node_modules");
+        fs::create_dir(&nested_dir).unwrap();
+        let ignored_file_path = nested_dir.join("ignored.js");
+        let ignored_file = File::create(&ignored_file_path).unwrap();
+        drop(ignored_file);
+
+        let fs_interface = DefaultFileSystemInterface::new();
+
+        // Test with extension filtering
+        let extensions = Some(vec!["rs".to_string(), "py".to_string()]);
+        let result = fs_interface
+            .get_files_to_scan(dir_path, &extensions, Vec::new())
+            .unwrap();
+
+        // Should find exactly 2 files (.rs and .py)
+        assert_eq!(result.len(), 2);
+        let has_rs = result.iter().any(|p| p.to_str().unwrap().ends_with(".rs"));
+        let has_py = result.iter().any(|p| p.to_str().unwrap().ends_with(".py"));
+        assert!(has_rs, "Expected to find .rs file");
+        assert!(has_py, "Expected to find .py file");
+
+        // Test with ignore patterns
+        let all_extensions = None;
+        let ignores = vec!["node_modules".to_string()];
+        let result = fs_interface
+            .get_files_to_scan(dir_path, &all_extensions, ignores)
+            .unwrap();
+
+        // Should find files without going into node_modules
+        assert!(
+            result
+                .iter()
+                .all(|p| !p.to_str().unwrap().contains("node_modules")),
+            "Should not include files from ignored directories"
+        );
+    }
+
+    #[test]
+    fn test_get_file_extension() {
+        let fs_interface = DefaultFileSystemInterface::new();
+
+        // Test with various paths
+        let rust_path = Path::new("/path/to/file.rs");
+        assert_eq!(
+            fs_interface.get_file_extension(rust_path),
+            Some("rs".to_string())
+        );
+
+        let no_ext_path = Path::new("/path/to/file");
+        assert_eq!(fs_interface.get_file_extension(no_ext_path), None);
+
+        let uppercase_ext_path = Path::new("/path/to/file.RS");
+        assert_eq!(
+            fs_interface.get_file_extension(uppercase_ext_path),
+            Some("rs".to_string())
+        );
+
+        let hidden_file_path = Path::new("/.gitignore");
+        assert_eq!(fs_interface.get_file_extension(hidden_file_path), None);
+
+        let multi_dot_path = Path::new("/path/to/archive.tar.gz");
+        assert_eq!(
+            fs_interface.get_file_extension(multi_dot_path),
+            Some("gz".to_string())
+        );
+    }
+}
