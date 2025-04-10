@@ -42,6 +42,7 @@ pub struct ScanResults {
     pub total_files_scanned: usize,
     pub total_detections: usize,
     pub scan_duration_seconds: f64,
+    pub whitelist: Vec<String>,
     pub noncompliant_files: usize,
     pub results: Vec<ScanResult>,
 }

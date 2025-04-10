@@ -108,6 +108,9 @@ impl ReportGenerator for HtmlReportGenerator {
             
             <dt>Scan duration:</dt>
             <dd>{:.2} seconds</dd>
+
+            <dt>Whitelist:</dt>
+            <dd>{}</dd>
             
             <dt>Non-compliant files:</dt>
             <dd>{}</dd>
@@ -138,6 +141,7 @@ impl ReportGenerator for HtmlReportGenerator {
             results.total_detections,
             num_whitelisted_detections,
             results.scan_duration_seconds,
+            results.whitelist.join(", "),
             results.noncompliant_files,
             file_rows,
             chrono::Local::now().format("%Y-%m-%d %H:%M:%S")

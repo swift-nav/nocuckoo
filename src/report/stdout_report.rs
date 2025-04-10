@@ -27,6 +27,7 @@ impl ReportGenerator for StdoutReportGenerator {
             Files scanned:\t{}\n\
             Detections:\t{} ({} whitelisted)\n\
             Scan duration:\t{:.2} seconds\n\
+            Whitelist:\t{}\n\
             Non-compliant files:\t{}\n\
             ------------\n\
             Files:\n",
@@ -36,6 +37,7 @@ impl ReportGenerator for StdoutReportGenerator {
             results.total_detections,
             num_whitelisted_detections,
             results.scan_duration_seconds,
+            results.whitelist.join(", "),
             results.noncompliant_files,
         );
 

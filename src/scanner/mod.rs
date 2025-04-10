@@ -152,6 +152,7 @@ impl Scanner for ScannerCore {
             total_files_scanned: files.len(),
             total_detections,
             scan_duration_seconds: scan_duration,
+            whitelist: config.whitelist.clone(),
             noncompliant_files,
         })
     }
