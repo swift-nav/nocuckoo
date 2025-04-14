@@ -1,3 +1,15 @@
+//! Standard output report generator
+//!
+//! This module contains the implementation of the standard output report generator,
+//! which formats license scan results as terminal-friendly text output. The report includes:
+//!
+//! - A summary section with overall scan statistics
+//! - A list of non-compliant files with their detections
+//! - Properly aligned text using tab formatting for improved readability
+//!
+//! The generated text is formatted for display in terminals and command-line interfaces,
+//! with special attention to alignment and readability.
+
 use crate::models::{OutputFormat, ScanResults};
 use crate::report::ReportGenerator;
 use std::error::Error;

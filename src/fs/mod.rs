@@ -18,7 +18,7 @@ use std::fs;
 use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
-use crate::NUM_FILE_HEADER_CHARS;
+use crate::constants::NUM_FILE_HEADER_CHARS;
 
 /// Interface for file system operations
 pub trait FileSystemInterface: Send + Sync {

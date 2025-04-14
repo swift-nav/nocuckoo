@@ -5,10 +5,11 @@
 //! The algorithm for license matching consists of two parts:
 //! 1. Fingerprinting: A unique fingerprint is generated for each license in the database and for each file header.
 //! 2. Jaccard Similarity: The Jaccard similarity index is used to compare the fingerprints.
+//!
 //! As soon as a good enough match is found, the algorithm early exits.
 
-use crate::NUM_FILE_HEADER_CHARS;
 use crate::constants::LICENSE_JACCARD_THRESHODLD;
+use crate::constants::NUM_FILE_HEADER_CHARS;
 use crate::detector::Detector;
 use crate::models::{DetectionContext, DetectionResult, License};
 use serde_json::Value;

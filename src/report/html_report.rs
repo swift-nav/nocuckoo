@@ -1,3 +1,16 @@
+//! HTML report generator
+//!
+//! This module contains the implementation of the HTML report generator,
+//! which formats license scan results as a standalone HTML document with
+//! styling. The HTML report includes:
+//!
+//! - A summary section with overall scan statistics
+//! - A table of non-compliant files with their detections
+//! - Styled output for improved readability
+//!
+//! The generated HTML is completely self-contained with inline CSS
+//! and can be viewed in any modern web browser.
+
 use crate::models::{OutputFormat, ScanResults};
 use crate::report::ReportGenerator;
 use std::error::Error;

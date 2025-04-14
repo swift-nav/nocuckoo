@@ -8,13 +8,13 @@ Nocuckoo is a command-line tool for scanning source code files to detect and ext
 
 **Functional Requirements:**
 - Scan source code files for license information
-- Support recursive directory scanning
+- Highly configurable file extensions and ignore patterns
+- Whitelist support for accepted licenses
 - Generate reports in multiple formats (stdout, JSON, HTML)
-- Filter files by extension
 - Save scan results to output files
 
 **Non-Functional Requirements:**
-- Perform scans with minimal performance impact
+- Performance focused (scans 10,000 files in < 30s)
 - Support cross-platform operation (primarily Linux, macOS)
 - Integrate easily with CI/CD pipelines
 
@@ -29,13 +29,13 @@ Nocuckoo is a command-line tool for scanning source code files to detect and ext
 ## Architecture Constraints
 
 **Technical Constraints:**
-- Implemented in Rust for performance and safety
+- Implemented in Rust for performance and correctness
 - Cross-platform support for Linux and macOS
 - Uses Cargo for building and package management
 
 **Development Conventions:**
 - Follows Rust standard style guide with rustfmt
-- Comprehensive test coverage (>80% goal)
+- Comprehensive test coverage (>90% goal)
 
 ## Context and Scope
 
@@ -66,57 +66,66 @@ Nocuckoo implements a trait-based design to embrace the open-closed principle:
 classDiagram
     class Detector {
         <<trait>>
-        +detect(content: &str, context: &DetectionContext) -> DetectionResult
+        +detect(content: &str, context: &DetectionContext) -> Result<Vec<DetectionResult>, Error>
         +name() -> String
         +description() -> String
     }
     
     class LicenseDetector {
-        +detect(content: &str, context: &DetectionContext) -> DetectionResult
+        +detect(content: &str, context: &DetectionContext) -> Result<Vec<DetectionResult>, Error>
         +name() -> String
         +description() -> String
-        -licenseDB: LicenseDatabase
+        -licenses: HashMap<String, License>
     }
     
     class CopyrightDetector {
-        +detect(content: &str, context: &DetectionContext) -> DetectionResult
+        +detect(content: &str, context: &DetectionContext) -> Result<Vec<DetectionResult>, Error>
         +name() -> String
         +description() -> String
-        -patternDB: PatternDatabase
+        -patterns: Vec<Regex>
     }
     
     class ReportGenerator {
         <<trait>>
-        +generate(results: &ScanResults) -> String
+        +generate(results: &ScanResults) -> Result<String, Error>
         +format_type() -> OutputFormat
     }
     
     class StdoutReportGenerator {
-        +generate(results: &ScanResults) -> String
+        +generate(results: &ScanResults) -> Result<String, Error>
         +format_type() -> OutputFormat
     }
     
     class JsonReportGenerator {
-        +generate(results: &ScanResults) -> String
+        +generate(results: &ScanResults) -> Result<String, Error>
         +format_type() -> OutputFormat
     }
     
     class HtmlReportGenerator {
-        +generate(results: &ScanResults) -> String
+        +generate(results: &ScanResults) -> Result<String, Error>
         +format_type() -> OutputFormat
     }
     
-    class LicenseDatabase {
-        +findMatch(text: &str) -> Option<License>
-        +getAllLicenses() -> Vec<License>
+    class FileSystemInterface {
+        <<trait>>
+        +read_file_header(&self, path: &Path) -> Result<String, Error>
+        +get_files_to_scan(&self, path: &Path, extensions: &Option<Vec<String>>, ignores: Vec<String>) -> Result<Vec<PathBuf>, Error>
+        +get_file_extension(&self, path: &Path) -> Option<String>
+    }
+    
+    class Scanner {
+        <<trait>>
+        +scan(&self, config: &ScannerConfig) -> Result<ScanResults, Error>
     }
     
     Detector <|.. LicenseDetector
     Detector <|.. CopyrightDetector
-    LicenseDetector --> LicenseDatabase
     ReportGenerator <|.. StdoutReportGenerator
     ReportGenerator <|.. JsonReportGenerator
     ReportGenerator <|.. HtmlReportGenerator
+    Scanner --> Detector : uses
+    Scanner --> FileSystemInterface : uses
+    Scanner --> ReportGenerator : uses
 ```
 
 ### Top-Level Decomposition
@@ -156,24 +165,32 @@ graph TD
 
 **CLI Interface:**
 - Argument Parser: Parses command line arguments using Clap framework
-- Configuration Builder: Constructs scan configuration from parsed arguments
+- Configuration Builder: Constructs ScannerConfig from parsed arguments
 - User Output Handler: Manages user interaction and error reporting
 
 **Scanner Core:**
-- Scan Orchestrator: Coordinates the scanning process
-- File Processor: Handles file reading and content preparation
-- Detector Registry: Manages and dispatches to registered detector implementations
+- ScannerCore: Implements the Scanner trait to coordinate the scanning process
+- DetectorRegistry: Manages registered detector implementations
+- Parallel Processing: Uses rayon thread pool for concurrent file processing
 - Results Collector: Aggregates scan results from multiple files
 
 **Detector System:**
-- Detector Registry: Maintains registered detector implementations
-- License Detector: Implements Detector trait for license identification
-- Copyright Detector: Implements Detector trait for copyright holder identification
-- License Database: Provides patterns and rules to detector implementations
+- Detector trait: Defines the interface for all detector implementations
+- LicenseDetector: Implements license pattern matching using fingerprints
+- CopyrightDetector: Implements copyright notice detection using regex patterns
+
+**File System Interface:**
+- FileSystemInterface trait: Abstracts file system operations
+- DefaultFileSystemInterface: Standard implementation for file system operations 
+- File Traversal: Uses the ignore crate for .gitignore-aware directory walking
+- File Content Reading: Efficiently reads file headers for analysis
 
 **Report Generators:**
-- Format Selector: Determines which generator to use based on output format
-- Implementations: StdoutGenerator, JsonGenerator, HtmlGenerator
+- ReportGenerator trait: Defines the interface for all report generators
+- ReportGeneratorFactory: Creates appropriate generator based on OutputFormat
+- StdoutReportGenerator: Command-line output formatting
+- JsonReportGenerator: JSON output formatting for machine consumption
+- HtmlReportGenerator: HTML report formatting for human readability
 
 ## Runtime View
 
@@ -186,25 +203,27 @@ sequenceDiagram
     participant Scanner as Scanner Core
     participant FileSystem as File System Interface
     participant DetectorRegistry as Detector Registry
-    participant LicenseDetector as License Detector
-    participant LicenseDB as License Database
+    participant Detector as Detector Implementation
     participant Report as Report Generator
     
     User->>CLI: Execute nocuckoo with file path
-    CLI->>Scanner: scan(path, config)
-    Scanner->>FileSystem: get_file(path)
-    FileSystem-->>Scanner: file content
-    Scanner->>DetectorRegistry: get_detectors()
-    DetectorRegistry-->>Scanner: detector instances
+    CLI->>Scanner: scan(paths, config)
+    Scanner->>FileSystem: get_files_to_scan(path, extensions, ignores)
+    FileSystem-->>Scanner: list of file paths
     
-    loop For each detector
-        Scanner->>LicenseDetector: detect(content, context)
-        LicenseDetector->>LicenseDB: findMatch(content)
-        LicenseDB-->>LicenseDetector: license information
-        LicenseDetector-->>Scanner: detection result
+    loop For each file
+        Scanner->>FileSystem: read_file_header(path)
+        FileSystem-->>Scanner: file content
+        
+        loop For each detector
+            Scanner->>Detector: detect(content, context)
+            Detector-->>Scanner: detection results
+        end
+        
+        Scanner->>Scanner: aggregate results
     end
     
-    Scanner->>Report: generate_report(results, format)
+    Scanner->>Report: generate(results)
     Report-->>Scanner: formatted report
     Scanner-->>CLI: scan results
     CLI-->>User: Display results
@@ -244,34 +263,45 @@ flowchart TD
 classDiagram
     class License {
         +name: String
-        +type: LicenseType
+        +id: String
         +text: String
-        +url: String
+        +fingerprint: HashSet<String>
     }
     
-    class LicenseMatch {
-        +license: License
-        +confidence: float
-        +startLine: int
-        +endLine: int
-        +matchedText: String
+    class DetectionResult {
+        +message: String
+        +detector: String
+        +whitelisted: boolean
     }
     
     class ScanResult {
         +filePath: String
-        +licenseMatches: LicenseMatch[]
+        +detections: DetectionResult[]
         +fileType: String
         +errorMessage: String?
     }
     
-    class Detector {
-        <<trait>>
-        +detect(content: &str) -> DetectionResult
+    class ScanResults {
+        +path: String
+        +timestamp: DateTime
+        +totalFilesScanned: int
+        +totalDetections: int
+        +scanDurationSeconds: float
+        +whitelist: String[]
+        +noncompliantFiles: int
+        +results: ScanResult[]
     }
     
-    ScanResult "1" o-- "*" LicenseMatch
-    LicenseMatch --> "1" License
-    Detector ..> LicenseMatch : produces
+    class Detector {
+        <<trait>>
+        +detect(content: &str, context: &DetectionContext) -> Result<Vec<DetectionResult>, Error>
+        +name() -> String
+        +description() -> String
+    }
+    
+    ScanResults "1" o-- "*" ScanResult
+    ScanResult "1" o-- "*" DetectionResult
+    Detector ..> DetectionResult : produces
 ```
 
 ### Technical Concepts
@@ -291,28 +321,6 @@ classDiagram
 2. **Trait-based Design**: Uses traits for detectors and report generators to enable extensibility following the open-closed principle
 3. **Hybrid Pattern Matching**: Combines optimized pattern matching with sophisticated analysis for edge cases in detector implementations
 4. **Work Stealing Thread Pool**: Implements parallel processing for large codebases
-
-## Quality Requirements
-
-**Primary Quality Scenarios:**
-
-1. **License Detection Accuracy**: >80% accurate identification of common licenses
-2. **Performance**: Process >10,000 files in under 60 seconds on standard hardware
-3. **Error Handling**: Gracefully handle invalid files and paths with clear error messages
-4. **Cross-Platform**: Consistent operation across Linux and macOS environments
-5. **Extensibility**: New detectors and report generators can be added without modifying existing code
-
-## Risks and Technical Debts
-
-**High Priority Risks:**
-- License detection accuracy for uncommon or modified licenses
-- Performance on very large codebases
-- Initial license database completeness
-
-**Technical Debts:**
-- Placeholder scanner logic needing implementation
-- Limited initial detector implementations
-- Limited initial file type support
 
 ## Glossary
 

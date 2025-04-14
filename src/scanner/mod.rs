@@ -1,3 +1,16 @@
+//! Scanner module
+//!
+//! This module provides the core scanning functionality for detecting licenses in files.
+//! It includes:
+//!
+//! - The `Scanner` trait defining the interface for license scanning
+//! - The `ScannerCore` implementation which orchestrates the scanning process
+//! - Parallel file processing using a thread pool for improved performance
+//! - A `DetectorRegistry` for managing detector implementations
+//!
+//! The scanner handles traversing the file system, applying detectors to file content,
+//! and aggregating results into a comprehensive scan report.
+
 use std::error::Error;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
