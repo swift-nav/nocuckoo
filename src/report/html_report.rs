@@ -37,8 +37,9 @@ impl ReportGenerator for HtmlReportGenerator {
         let mut file_rows = String::new();
 
         for result in &results.results {
-            // Skip files without any detections or if all detections are whitelisted
-            if result.detections.is_empty() || result.detections.iter().all(|det| det.whitelisted) {
+            // Skip files without any detections and errors or if all detections are whitelisted
+            if result.error_message.is_none() && result.detections.iter().all(|det| det.whitelisted)
+            {
                 continue;
             }
 
@@ -165,5 +166,169 @@ impl ReportGenerator for HtmlReportGenerator {
 
     fn format_type(&self) -> OutputFormat {
         OutputFormat::Html
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::{DetectionResult, ScanResult};
+    use chrono::Utc;
+
+    #[test]
+    fn test_html_report_basic() {
+        let generator = HtmlReportGenerator::new();
+
+        let results = ScanResults {
+            path: "/test/path".to_string(),
+            timestamp: Utc::now(),
+            total_files_scanned: 10,
+            total_detections: 3,
+            scan_duration_seconds: 1.5,
+            whitelist: vec!["GPL-3.0".to_string()],
+            noncompliant_files: 2,
+            results: vec![
+                ScanResult {
+                    file_path: "src/main.rs".to_string(),
+                    file_type: "rs".to_string(),
+                    error_message: None,
+                    detections: vec![DetectionResult {
+                        detector: "License".to_string(),
+                        message: "AGPL".to_string(),
+                        whitelisted: false,
+                    }],
+                },
+                ScanResult {
+                    file_path: "src/lib.rs".to_string(),
+                    file_type: "rs".to_string(),
+                    error_message: None,
+                    detections: vec![
+                        DetectionResult {
+                            detector: "License".to_string(),
+                            message: "MIT".to_string(),
+                            whitelisted: false,
+                        },
+                        DetectionResult {
+                            detector: "Copyright".to_string(),
+                            message: "John Doe".to_string(),
+                            whitelisted: true,
+                        },
+                    ],
+                },
+            ],
+        };
+
+        let report = generator.generate(&results).unwrap();
+
+        // Verify basic content
+        assert!(report.contains("<title>Nocuckoo License Scan Results</title>"));
+        assert!(report.contains("<td class=\"file-path\">src/main.rs</td>"));
+        assert!(report.contains("<td class=\"file-path\">src/lib.rs</td>"));
+        assert!(report.contains("AGPL"));
+        assert!(report.contains("MIT"));
+        assert!(!report.contains("John Doe")); // Whitelisted, shouldn't be in output
+        assert!(report.contains("10")); // Files scanned
+        assert!(report.contains("3")); // Total detections
+    }
+
+    #[test]
+    fn test_html_report_empty_results() {
+        let generator = HtmlReportGenerator::new();
+
+        let results = ScanResults {
+            path: "/empty/path".to_string(),
+            timestamp: Utc::now(),
+            total_files_scanned: 0,
+            total_detections: 0,
+            scan_duration_seconds: 0.1,
+            whitelist: vec![],
+            noncompliant_files: 0,
+            results: vec![],
+        };
+
+        let report = generator.generate(&results).unwrap();
+
+        // Verify basic structure is still there
+        assert!(report.contains("<title>Nocuckoo License Scan Results</title>"));
+        assert!(report.contains("<tbody>\n            \n        </tbody>")); // Empty table body
+    }
+
+    #[test]
+    fn test_html_report_only_whitelisted() {
+        let generator = HtmlReportGenerator::new();
+
+        let results = ScanResults {
+            path: "/whitelisted/path".to_string(),
+            timestamp: Utc::now(),
+            total_files_scanned: 5,
+            total_detections: 2,
+            scan_duration_seconds: 0.5,
+            whitelist: vec![], // For testing purposes only, this is not consistent with the results below
+            noncompliant_files: 0,
+            results: vec![ScanResult {
+                file_path: "src/allowed.rs".to_string(),
+                file_type: "rs".to_string(),
+                error_message: None,
+                detections: vec![
+                    DetectionResult {
+                        detector: "License".to_string(),
+                        message: "MIT".to_string(),
+                        whitelisted: true,
+                    },
+                    DetectionResult {
+                        detector: "Copyright".to_string(),
+                        message: "John Doe".to_string(),
+                        whitelisted: true,
+                    },
+                ],
+            }],
+        };
+
+        let report = generator.generate(&results).unwrap();
+
+        // Since all detections are whitelisted, the file shouldn't appear in the table
+        assert!(!report.contains("src/allowed.rs"));
+        assert!(!report.contains("MIT"));
+        assert!(!report.contains("John Doe"));
+    }
+
+    #[test]
+    fn test_html_report_with_error() {
+        let generator = HtmlReportGenerator::new();
+
+        let results = ScanResults {
+            path: "/error/path".to_string(),
+            timestamp: Utc::now(),
+            total_files_scanned: 3,
+            total_detections: 1,
+            scan_duration_seconds: 0.3,
+            whitelist: vec![],
+            noncompliant_files: 2,
+            results: vec![
+                ScanResult {
+                    file_path: "src/error_file.rs".to_string(),
+                    file_type: "rs".to_string(),
+                    error_message: Some("Failed to parse file".to_string()),
+                    detections: vec![],
+                },
+                ScanResult {
+                    file_path: "src/normal_file.rs".to_string(),
+                    file_type: "rs".to_string(),
+                    error_message: None,
+                    detections: vec![DetectionResult {
+                        detector: "License".to_string(),
+                        message: "AGPL".to_string(),
+                        whitelisted: false,
+                    }],
+                },
+            ],
+        };
+
+        let report = generator.generate(&results).unwrap();
+
+        // Error message should be displayed in the table
+        assert!(report.contains("<td class=\"file-path\">src/error_file.rs</td>"));
+        assert!(report.contains("<td class=\"error\">Failed to parse file</td>"));
+        assert!(report.contains("<td class=\"file-path\">src/normal_file.rs</td>"));
     }
 }

@@ -30,3 +30,43 @@ impl ReportGenerator for JsonReportGenerator {
         OutputFormat::Json
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::{DetectionResult, ScanResult};
+
+    #[test]
+    fn test_format_type() {
+        let generator = JsonReportGenerator::new();
+        assert_eq!(generator.format_type(), OutputFormat::Json);
+    }
+
+    #[test]
+    fn test_generate_json() {
+        let generator = JsonReportGenerator::new();
+        let dummy_results = ScanResults {
+            path: "mock/path".to_string(),
+            timestamp: chrono::Utc::now(),
+            total_files_scanned: 1,
+            total_detections: 1,
+            scan_duration_seconds: 0.5,
+            whitelist: vec!["mock_whitelist".to_string()],
+            noncompliant_files: 0,
+            results: vec![ScanResult {
+                file_path: "mock/file/path".to_string(),
+                detections: vec![DetectionResult {
+                    message: "mock_message".to_string(),
+                    detector: "mock_detector".to_string(),
+                    whitelisted: false,
+                }],
+                file_type: "mock_type".to_string(),
+                error_message: None,
+            }],
+        };
+        let json_output = generator.generate(&dummy_results).unwrap();
+        assert!(json_output.contains("mock/file/path"));
+        assert!(json_output.contains("mock/path"));
+        assert!(json_output.contains("mock_message"));
+    }
+}
