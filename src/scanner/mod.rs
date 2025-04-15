@@ -133,7 +133,17 @@ impl Scanner for ScannerCore {
             files.par_iter().for_each(|file_path| {
                 // Add the result to the collected results
                 let mut results_guard = results.lock().unwrap();
-                results_guard.push(self.process_file(file_path));
+                let mut scan_result = self.process_file(file_path);
+
+                // Strip the base paths from the file path
+                for base in &config.paths {
+                    if let Ok(relative) = file_path.strip_prefix(base) {
+                        scan_result.file_path = relative.to_string_lossy().into_owned();
+                        break;
+                    }
+                }
+
+                results_guard.push(scan_result);
             });
         });
 
