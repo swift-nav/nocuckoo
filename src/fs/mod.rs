@@ -96,10 +96,10 @@ impl FileSystemInterface for DefaultFileSystemInterface {
         let mut walker_builder = WalkBuilder::new(path);
         walker_builder
             .hidden(false) // Process hidden files/directories
-            .git_global(true) // Use global gitignore file
+            .git_global(false) // Use global gitignore file
             .git_ignore(true) // Use .gitignore files
             .git_exclude(true) // Use .git/info/exclude file
-            .follow_links(true);
+            .follow_links(false);
 
         // Apply extension filtering if provided
         if let Some(exts) = extensions {
