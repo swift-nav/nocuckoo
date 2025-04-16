@@ -1,10 +1,8 @@
 # nocuckoo
 
-<center>
+(Pronounced noʊˈku:ku:)
 
 ![nocuckoo](docs/nocuckoo.png)
-
-</center>
 
 A command-line tool for scanning source code files to detect and extract license information. This tool helps developers and organizations maintain compliance by identifying licenses in their codebase.
 
