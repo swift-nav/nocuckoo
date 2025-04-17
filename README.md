@@ -27,13 +27,21 @@ The name is inspired by the cuckoo bird, a brood parasite that lays its eggs in 
 
 ## Installation
 
+For just using the tool, install it via:
+
+```bash
+cargo install --git https://github.com/swift-nav/nocuckoo
+```
+
+In case you want to contribute to the project, follow these steps to clone the sources:
+
 ```bash
 # Clone the repository
 git clone https://github.com/yourusername/nocuckoo.git
 cd nocuckoo
 
-# Build the project
-cargo build --release
+# Run the project
+cargo run --release
 ```
 
 ### License Database
@@ -45,22 +53,27 @@ Please download the database directly from [SPDX](https://github.com/spdx/licens
 ## Usage
 
 Basic usage:
+
 ```bash
 nocuckoo [OPTIONS] --licenses <LICENSES> <PATHS>...
 ```
+
 Invoke `nocuckoo --help` for detailed information.
 
 ## Output Formats
 
 ### Stdio Output
+
 Prints a report with overall statistics and a tabular per-file summary.
 
 ### JSON Output
+
 Outputs a JSON file with detailed report information for further processing.
 
 ### HTML Output
+
 Generates a formatted HTML report with the same information as the Stdio report.
 
 ## License
 
-TBD
+See [LICENSE](LICENSE)

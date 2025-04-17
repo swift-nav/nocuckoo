@@ -4,6 +4,16 @@
 //! building functionality for the Nocuckoo license scanner tool. It uses the
 //! `clap` crate for defining and parsing command-line arguments into a structured
 //! format that can be used to configure the scanner.
+//!
+//! Copyright (C) 2025 Swift Navigation Inc.
+//! Contact: Swift Navigation <dev@swiftnav.com>
+//!
+//! This source is subject to the license found in the file 'LICENSE' which must
+//! be be distributed together with this source. All other rights reserved.
+//!
+//! THIS CODE AND INFORMATION IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND,
+//! EITHER EXPRESSED OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE IMPLIED
+//! WARRANTIES OF MERCHANTABILITY AND/OR FITNESS FOR A PARTICULAR PURPOSE.
 
 use clap::Parser;
 use std::error::Error;
