@@ -89,16 +89,14 @@ impl ScannerCore {
                         }
                     }
                 }
-                return scan_result;
+                scan_result
             }
-            Err(e) => {
-                return ScanResult {
-                    file_path: file_path.to_string_lossy().to_string(),
-                    detections: vec![],
-                    file_type,
-                    error_message: Some(format!("Error reading file: {}", e)),
-                };
-            }
+            Err(e) => ScanResult {
+                file_path: file_path.to_string_lossy().to_string(),
+                detections: vec![],
+                file_type,
+                error_message: Some(format!("Error reading file: {}", e)),
+            },
         }
     }
 }
@@ -205,5 +203,11 @@ impl DetectorRegistry {
 
     pub fn register(&mut self, detector: Box<dyn Detector>) {
         self.detectors.push(detector);
+    }
+}
+
+impl Default for DetectorRegistry {
+    fn default() -> Self {
+        Self::new()
     }
 }

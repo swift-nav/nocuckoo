@@ -81,6 +81,12 @@ impl DefaultFileSystemInterface {
     }
 }
 
+impl Default for DefaultFileSystemInterface {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl FileSystemInterface for DefaultFileSystemInterface {
     fn read_file_header(&self, path: &Path) -> Result<String, Box<dyn Error>> {
         match Self::read_n_chars(path, NUM_FILE_HEADER_CHARS) {
@@ -141,7 +147,7 @@ impl FileSystemInterface for DefaultFileSystemInterface {
         for result in walker {
             match result {
                 Ok(entry) => {
-                    if entry.file_type().map_or(false, |ft| ft.is_file()) {
+                    if entry.file_type().is_some_and(|ft| ft.is_file()) {
                         files.push(entry.path().to_path_buf());
                     }
                 }

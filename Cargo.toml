@@ -5,7 +5,6 @@ edition = "2024"
 authors = ["Swift Navigation Inc. <dev@swiftnav.com>"]
 description = "A command-line tool for scanning source code files for license information and check compliance"
 license = "MIT"
-license-file = "LICENSE"
 repository = "https://github.com/swift-nav/nocuckoo"
 
 [dependencies]

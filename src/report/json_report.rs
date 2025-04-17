@@ -29,6 +29,12 @@ impl JsonReportGenerator {
     }
 }
 
+impl Default for JsonReportGenerator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ReportGenerator for JsonReportGenerator {
     fn generate(&self, results: &ScanResults) -> Result<String, Box<dyn Error>> {
         // Serialize the results to JSON

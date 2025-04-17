@@ -51,6 +51,12 @@ impl CopyrightDetector {
     }
 }
 
+impl Default for CopyrightDetector {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Detector for CopyrightDetector {
     fn detect(
         &self,

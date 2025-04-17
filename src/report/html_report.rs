@@ -34,6 +34,12 @@ impl HtmlReportGenerator {
     }
 }
 
+impl Default for HtmlReportGenerator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ReportGenerator for HtmlReportGenerator {
     fn generate(&self, results: &ScanResults) -> Result<String, Box<dyn Error>> {
         // Count whitelisted detections for the summary

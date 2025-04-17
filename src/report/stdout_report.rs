@@ -35,6 +35,12 @@ impl StdoutReportGenerator {
     }
 }
 
+impl Default for StdoutReportGenerator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ReportGenerator for StdoutReportGenerator {
     fn generate(&self, results: &ScanResults) -> Result<String, Box<dyn Error>> {
         let num_whitelisted_detections = results
@@ -85,7 +91,7 @@ impl ReportGenerator for StdoutReportGenerator {
                         .collect::<Vec<String>>()
                         .join("\n\t"),
                 );
-                output.push_str("\n");
+                output.push('\n');
             }
         }
 
