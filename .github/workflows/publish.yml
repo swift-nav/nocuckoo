@@ -1,0 +1,81 @@
+name: Publish
+on:
+  push:
+    tags:
+      - v[0-9]+.*
+jobs:
+  publish:
+    name: Publish for ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+
+      matrix:
+        include:
+          - os: ubuntu-latest
+            binary_target: x86_64-unknown-linux-musl
+            needs_musl: true
+            name: Linux x86_64 (musl)
+          - os: macos-13
+            binary_target: x86_64-apple-darwin
+            name: macOS x86_64
+          - os: macos-latest
+            binary_target: aarch64-apple-darwin
+            name: macOS aarch64
+
+    steps:
+      - name: Install musl tools
+        if: matrix.needs_musl
+        run: >-
+          sudo apt-get update &&
+          sudo apt-get install -y
+          musl-tools
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          token: ${{ secrets.GH_TOKEN }}
+
+      - name: Install rust for target ${{ matrix.binary_target }}
+        run: |
+          rustup -V
+          rustup set profile minimal
+          rustup toolchain install --force-non-host stable-${{ matrix.binary_target }}
+          rustup show
+
+      - name: Get tag
+        id: get_tag
+        shell: bash
+        run: echo ::set-output name=tag::${GITHUB_REF##refs/tags/}
+
+      - name: Build Binary
+        shell: bash
+        run: |
+          export OUT_DIR="nocuckoo-${{ steps.get_tag.outputs.tag }}-${{ matrix.binary_target }}"
+
+          cargo build --release --locked
+          mkdir $OUT_DIR
+          ls target/
+          ls target/release/
+          cp target/release/nocuckoo $OUT_DIR/
+          cp README.md $OUT_DIR/
+          zip -r $OUT_DIR.zip $OUT_DIR
+
+      - name: Create release notes
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          GITHUB_USER: "${{ secrets.GH_NAME }}"
+          GITHUB_TOKEN: "${{ secrets.GH_TOKEN }}"
+        run: |
+          gh auth setup-git
+          gh release create --draft --latest --generate-notes ${{ github.ref }} || :
+
+      - name: Upload Release
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: "*.zip"
+          tag: ${{ github.ref }}
+          overwrite: true
+          file_glob: true

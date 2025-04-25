@@ -1,0 +1,20 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      time: "09:00"
+      timezone: America/Los_Angeles
+    reviewers:
+      - swift-nav/open-source
+    open-pull-requests-limit: 10
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: weekly
+      time: "09:00"
+      timezone: "America/Los_Angeles"
+    reviewers:
+      - swift-nav/open-source
+    open-pull-requests-limit: 10
