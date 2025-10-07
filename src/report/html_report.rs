@@ -67,7 +67,7 @@ impl ReportGenerator for HtmlReportGenerator {
 
             // Handle error message or detections
             if let Some(error_msg) = &result.error_message {
-                file_rows.push_str(&format!("<td class=\"error\">{}</td>", error_msg));
+                file_rows.push_str(&format!("<td class=\"error\">{error_msg}</td>"));
             } else {
                 // Filter out whitelisted detections and format the messages
                 let detection_messages = result
@@ -84,8 +84,7 @@ impl ReportGenerator for HtmlReportGenerator {
                     .join("");
 
                 file_rows.push_str(&format!(
-                    "<td class=\"detections\">{}</td>",
-                    detection_messages
+                    "<td class=\"detections\">{detection_messages}</td>"
                 ));
             }
             file_rows.push_str("</tr>");
