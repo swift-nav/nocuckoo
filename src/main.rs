@@ -25,7 +25,7 @@ fn main() {
     let config = match ConfigBuilder::build_from_args(args) {
         Ok(config) => config,
         Err(e) => {
-            eprintln!("Error: {}", e);
+            eprintln!("Error: {e}");
             process::exit(1);
         }
     };
@@ -52,7 +52,7 @@ fn main() {
     let results = match scanner.scan(&config) {
         Ok(results) => results,
         Err(e) => {
-            eprintln!("Error during scan: {}", e);
+            eprintln!("Error during scan: {e}");
             process::exit(1);
         }
     };
@@ -62,7 +62,7 @@ fn main() {
     let report = match report_generator.generate(&results) {
         Ok(report) => report,
         Err(e) => {
-            eprintln!("Error generating report: {}", e);
+            eprintln!("Error generating report: {e}");
             process::exit(1);
         }
     };
@@ -71,11 +71,11 @@ fn main() {
     match config.output_file {
         Some(path) => {
             if let Err(e) = fs::write(path, report) {
-                eprintln!("Error writing to output file: {}", e);
+                eprintln!("Error writing to output file: {e}");
                 process::exit(1);
             }
         }
-        None => println!("{}", report),
+        None => println!("{report}"),
     }
 
     println!(

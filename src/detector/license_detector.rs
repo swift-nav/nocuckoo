@@ -263,7 +263,7 @@ mod tests {
 
         let license_snippet = "This is a mock MIT license for testing purposes only. It is supposed to contain some text. And some additional text.";
         let result = detector.detect(license_snippet, &context).unwrap();
-        assert!(result.len() > 0, "Failed to detect known license text");
+        assert!(!result.is_empty(), "Failed to detect known license text");
     }
 
     #[test]
@@ -283,7 +283,7 @@ mod tests {
         let result = detector
             .detect("MIT license text for testing", &context)
             .unwrap();
-        assert!(result.len() > 0, "Failed to detect license");
+        assert!(!result.is_empty(), "Failed to detect license");
         assert!(result[0].whitelisted, "License should be whitelisted");
     }
 
@@ -304,7 +304,7 @@ mod tests {
         let result = detector
             .detect("Apache license text for testing", &context)
             .unwrap();
-        assert!(result.len() > 0, "Failed to detect license");
+        assert!(!result.is_empty(), "Failed to detect license");
         assert!(
             result[0].whitelisted,
             "License should be whitelisted as it contains 'Apache'"
@@ -328,7 +328,7 @@ mod tests {
         let result = detector
             .detect("GPL license text for testing", &context)
             .unwrap();
-        assert!(result.len() > 0, "Failed to detect license");
+        assert!(!result.is_empty(), "Failed to detect license");
         assert!(!result[0].whitelisted, "License should not be whitelisted");
     }
 
@@ -353,7 +353,7 @@ mod tests {
         let result = detector
             .detect("BSD license text for testing", &context)
             .unwrap();
-        assert!(result.len() > 0, "Failed to detect license");
+        assert!(!result.is_empty(), "Failed to detect license");
         assert!(
             result[0].whitelisted,
             "License should be whitelisted as it contains 'BSD'"

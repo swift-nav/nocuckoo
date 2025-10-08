@@ -84,7 +84,7 @@ impl ScannerCore {
                                 scan_result.detections.extend(detection_result);
                             }
                             Err(e) => {
-                                scan_result.error_message = Some(format!("Detector error: {}", e));
+                                scan_result.error_message = Some(format!("Detector error: {e}"));
                             }
                         }
                     }
@@ -95,7 +95,7 @@ impl ScannerCore {
                 file_path: file_path.to_string_lossy().to_string(),
                 detections: vec![],
                 file_type,
-                error_message: Some(format!("Error reading file: {}", e)),
+                error_message: Some(format!("Error reading file: {e}")),
             },
         }
     }

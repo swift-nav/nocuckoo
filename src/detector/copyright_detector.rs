@@ -110,7 +110,7 @@ mod tests {
         };
 
         let result = detector.detect(content, &context).unwrap();
-        assert!(result.len() > 0);
+        assert!(!result.is_empty());
         assert_eq!(result[0].message, "Copyright 2023 John Doe");
     }
 
@@ -123,7 +123,7 @@ mod tests {
         };
 
         let result = detector.detect(content, &context).unwrap();
-        assert!(result.len() > 0);
+        assert!(!result.is_empty());
         assert_eq!(result[0].message, "(c) 2022 Acme Corporation");
     }
 
@@ -136,7 +136,7 @@ mod tests {
         };
 
         let result = detector.detect(content, &context).unwrap();
-        assert!(result.len() > 0);
+        assert!(!result.is_empty());
         assert_eq!(result[0].message, "© 2021 Example Inc.");
     }
 
@@ -164,23 +164,23 @@ mod tests {
         // Let's print the content lines to debug
         println!("Content lines:");
         for (i, line) in content.lines().enumerate() {
-            println!("Line {}: {}", i, line);
+            println!("Line {i}: {line}");
         }
 
         // Try to match the pattern manually for debugging
         let pattern = &detector.pattern_db.patterns[0];
-        println!("Pattern: {}", pattern);
+        println!("Pattern: {pattern}");
 
         let regex = Regex::new(pattern).unwrap();
         for line in content.lines() {
             if regex.is_match(line) {
-                println!("Matched line: {}", line);
+                println!("Matched line: {line}");
             }
         }
 
         let result = detector.detect(content, &context).unwrap();
-        assert!(result.len() > 0);
-        println!("Detected: {:?}", result);
+        assert!(!result.is_empty());
+        println!("Detected: {result:?}");
         assert_eq!(result[0].message, "Copyright 2020 Multi Line Corp");
     }
 
@@ -195,7 +195,7 @@ mod tests {
         };
 
         let result = detector.detect(content, &context).unwrap();
-        assert!(result.len() > 0);
+        assert!(!result.is_empty());
         assert!(result[0].whitelisted);
     }
 
@@ -210,7 +210,7 @@ mod tests {
         };
 
         let result = detector.detect(content, &context).unwrap();
-        assert!(result.len() > 0);
+        assert!(!result.is_empty());
         assert!(result[0].whitelisted);
     }
 
@@ -225,7 +225,7 @@ mod tests {
         };
 
         let result = detector.detect(content, &context).unwrap();
-        assert!(result.len() > 0);
+        assert!(!result.is_empty());
         assert!(!result[0].whitelisted);
     }
 
@@ -244,7 +244,7 @@ mod tests {
         };
 
         let result = detector.detect(content, &context).unwrap();
-        assert!(result.len() > 0);
+        assert!(!result.is_empty());
         assert!(
             result[0].whitelisted,
             "Should be whitelisted as it contains 'John'"
@@ -262,7 +262,7 @@ mod tests {
         };
 
         let result = detector.detect(content, &context).unwrap();
-        assert!(result.len() > 0);
+        assert!(!result.is_empty());
         assert!(
             result[0].whitelisted,
             "Should be whitelisted as it contains '2022'"

@@ -128,7 +128,7 @@ impl FileSystemInterface for DefaultFileSystemInterface {
             // Register extensions with a custom type name
             let type_name = "custom";
             for ext in exts {
-                type_builder.add(type_name, &format!("*.{}", ext))?;
+                type_builder.add(type_name, &format!("*.{ext}"))?;
             }
 
             let matcher = type_builder.select(type_name).build()?;
@@ -153,7 +153,7 @@ impl FileSystemInterface for DefaultFileSystemInterface {
                 }
                 Err(err) => {
                     // Log the error but continue processing
-                    eprintln!("Error walking directory: {}", err);
+                    eprintln!("Error walking directory: {err}");
                 }
             }
         }
